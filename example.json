@@ -1,0 +1,15 @@
+{
+  "basics": {
+    "name": "Alex Example",
+    "label": "Software Engineer",
+    "summary": "Builds tools that make everyday work simpler."
+  },
+  "work": [
+    {
+      "name": "Example Studio",
+      "position": "Software Engineer",
+      "startDate": "2022-01-01",
+      "highlights": ["Built a dashboard that replaced a weekly spreadsheet."]
+    }
+  ]
+}

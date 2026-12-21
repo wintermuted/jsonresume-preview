@@ -1,0 +1,246 @@
+import { watch } from "node:fs";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createServer } from "vite";
+import { handleDocumentsApi } from "./dev-preview/documents.mjs";
+import { describeSources } from "./dev-preview/sources.mjs";
+
+const theme = createRequire(import.meta.url);
+const dashboardPrefix = "/__resume-preview";
+
+export async function startPreview({
+  root, documents, watchDirectories, renderOutput, standalone = false,
+}) {
+  const dashboardFiles = await Promise.all([
+    ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
+    ["/edit", "text/html", new URL("./dev-preview/editor.html", import.meta.url)],
+    ...["dashboard.css", "dashboard.js", "editor.css", "editor.js", "nav.css", "json-spans.mjs"].map((file) => [
+      `${dashboardPrefix}/${file}`, file.endsWith(".css") ? "text/css" : "text/javascript",
+      new URL(`./dev-preview/${file}`, import.meta.url),
+    ]),
+    ...["tokens.css", "base.css", "components/badge.css", "components/button.css",
+      "components/tab-bar.css", "components/side-nav.css"].map((file) => [
+      `${dashboardPrefix}/theme/${path.posix.basename(file)}`, "text/css",
+      theme.resolve(`@wintermuted/ui-theme/styles/${file}`),
+    ]),
+  ].map(async ([route, type, file]) => {
+    const body = await readFile(file);
+    return [route, {
+      type,
+      body: standalone && type === "text/html"
+        ? body.toString().replace('<html lang="en">', '<html lang="en" data-standalone>')
+        : body,
+    }];
+  }));
+  const dashboard = new Map(dashboardFiles);
+  const dist = standalone ? tmpdir() : path.join(root, "dist");
+  await mkdir(dist, { recursive: true });
+  const preview = await mkdtemp(path.join(dist, "resume-preview-"));
+
+  let html;
+  let downloads;
+  let phase = "queued";
+  let failure;
+  let sources = [];
+  let sourcesRevision = 0;
+  let revision = 0;
+  let timer;
+  let running;
+  let closing = false;
+  let server;
+  const watchers = [];
+  const streams = new Set();
+
+  function statusEvent() {
+    const freshness = (output) => !output ? "unavailable" : output.revision === revision ? "current" : "previous";
+    return `data: ${JSON.stringify({ phase, failure, html: freshness(html), downloads: freshness(downloads), sources })}\n\n`;
+  }
+
+  function broadcast() {
+    const event = statusEvent();
+    for (const stream of streams) stream.write(event);
+  }
+
+  function publishStatus(nextPhase, error) {
+    phase = nextPhase;
+    failure = error;
+    broadcast();
+  }
+
+  async function refreshSources() {
+    const current = ++sourcesRevision;
+    try {
+      const result = await describeSources(root, standalone ? documents.resume : undefined);
+      if (current !== sourcesRevision || closing) return;
+      sources = result;
+      broadcast();
+    } catch (error) {
+      server?.config.logger.error(`Could not describe resume sources: ${error.message}`);
+    }
+  }
+
+  function servePreview(request, response, next) {
+    const [pathname] = request.url.split("?", 1);
+    if (pathname === `${dashboardPrefix}/events`) {
+      response.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
+      streams.add(response);
+      response.on("close", () => streams.delete(response));
+      response.write(statusEvent());
+      return;
+    }
+    const file = dashboard.get(pathname);
+    if (file) {
+      response.writeHead(200, { "Content-Type": `${file.type}; charset=utf-8`, "Cache-Control": "no-store" });
+      response.end(file.body);
+      return;
+    }
+    const isHtml = /^\/(?:long|short)-form\.html$/.test(pathname);
+    const isDownload = /^\/(?:long|short)-form\.(?:pdf|docx)$/.test(pathname);
+    if (!isHtml && !isDownload && !pathname.startsWith("/assets/")) return next();
+
+    const output = isDownload ? downloads : html;
+    if (!output) {
+      response.writeHead(503, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      response.end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Output not available</title>
+  <script type="module" src="/@vite/client"></script>
+  <h1>Output not available yet</h1><p><a href="/">Check compilation status</a></p></html>`);
+      return;
+    }
+    request.url = `/${output.generation}${request.url}`;
+    if (isHtml || isDownload) response.setHeader("Cache-Control", "no-store");
+    next();
+  }
+
+  function refresh() {
+    server.hot.send({ type: "full-reload", path: "*" });
+  }
+
+  async function removeUnused(...generations) {
+    for (const generation of new Set(generations)) {
+      if (generation && generation !== html?.generation && generation !== downloads?.generation) {
+        await rm(path.join(preview, generation), { recursive: true, force: true });
+      }
+    }
+  }
+
+  async function render(current) {
+    for (const format of standalone ? ["html"] : ["html", "all"]) {
+      if (current !== revision || closing) return;
+      const generation = `${current}-${format}`;
+      const directory = path.join(preview, generation);
+      try {
+        await renderOutput({ format, directory });
+        if (current !== revision || closing) return;
+
+        const previousHtml = html;
+        const previousDownloads = downloads;
+        html = { generation, revision: current };
+        if (format === "all") downloads = html;
+        const needsDownloads = format === "html" && !standalone;
+        publishStatus(needsDownloads ? "downloads" : "ready");
+        server.config.logger.info(needsDownloads
+          ? "HTML is ready. Generating PDF and Word exports." : "Preview is up to date.");
+        refresh();
+        await removeUnused(previousHtml?.generation, previousDownloads?.generation);
+      } catch (error) {
+        const detail = error.stderr?.trim() || error.message;
+        server.config.logger.error(`Resume ${format} export failed: ${detail}`);
+        if (current === revision && !closing) {
+          publishStatus("failed", { stage: format === "html" ? "html" : "downloads", detail });
+        }
+        return;
+      } finally {
+        await removeUnused(generation);
+      }
+    }
+  }
+
+  function startRender() {
+    if (running || closing) return;
+    const current = revision;
+    publishStatus("html");
+    refreshSources();
+    running = render(current).catch((error) => {
+      server.config.logger.error(`Resume preview: ${error.message}`);
+    }).finally(() => {
+      running = undefined;
+      if (current !== revision && !timer) startRender();
+    });
+  }
+
+  function scheduleRender() {
+    revision++;
+    if (phase !== "queued") publishStatus("queued");
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = undefined;
+      startRender();
+    }, 250);
+  }
+
+  async function close() {
+    if (closing) return;
+    closing = true;
+    clearTimeout(timer);
+    for (const watcher of watchers) watcher.close();
+    for (const stream of streams) stream.end();
+    await Promise.all([running, server?.close()]);
+    await rm(preview, { recursive: true, force: true });
+  }
+
+  try {
+    server = await createServer({
+      root: preview,
+      configFile: false,
+      envFile: false,
+      publicDir: false,
+      server: {
+        host: "127.0.0.1",
+        cors: false,
+        watch: null,
+        fs: { allow: [preview] },
+      },
+      plugins: [{
+        name: "local-resume-preview",
+        configureServer(vite) {
+          vite.middlewares.use((request, response, next) => {
+            handleDocumentsApi(root, dashboardPrefix, request, response, documents)
+              .then((handled) => handled || next())
+              .catch(next);
+          });
+          vite.middlewares.use(servePreview);
+        },
+      }],
+    });
+    for (const directory of watchDirectories) {
+      // Watch directories rather than individual files so atomic editor saves are picked up.
+      const watcher = watch(path.resolve(root, directory), { recursive: !standalone }, (_event, file) => {
+        if (!standalone || !file || file === documents.resume) scheduleRender();
+      });
+      watcher.on("error", (error) => {
+        server.config.logger.error(`Could not watch ${directory}: ${error.message}`);
+        process.exitCode = 1;
+        close().catch(console.error);
+      });
+      watchers.push(watcher);
+    }
+    for (const signal of ["SIGINT", "SIGTERM"]) {
+      process.once(signal, () => close().catch((error) => {
+        console.error(error);
+        process.exitCode = 1;
+      }));
+    }
+    await server.listen();
+    const [url] = server.resolvedUrls?.local ?? [];
+    console.log(`Resume preview\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`);
+    startRender();
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}

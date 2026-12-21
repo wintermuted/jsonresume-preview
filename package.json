@@ -1,0 +1,18 @@
+{
+  "name": "@wintermuted/jsonresume-preview",
+  "version": "0.1.0",
+  "description": "A local editor and live preview for JSON Resume",
+  "type": "module",
+  "license": "ISC",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "repository": "github:wintermuted/jsonresume-preview",
+  "exports": "./server.mjs",
+  "bin": { "jsonresume-preview": "./cli.mjs" },
+  "files": ["cli.mjs", "server.mjs", "dev-preview", "example.json"],
+  "scripts": { "test": "node --test dev-preview/*.test.mjs" },
+  "dependencies": {
+    "@wintermuted/ui-theme": "0.21.4",
+    "jsonresume-theme-pico": "^0.0.2",
+    "vite": "^7.0.0"
+  }
+}
