@@ -2,17 +2,45 @@
   "name": "@wintermuted/jsonresume-preview",
   "version": "0.1.0",
   "description": "A local editor and live preview for JSON Resume",
-  "type": "module",
   "license": "ISC",
-  "engines": { "node": "^20.19.0 || >=22.12.0" },
   "repository": "github:wintermuted/jsonresume-preview",
+  "bin": {
+    "jsonresume-preview": "./cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "server.mjs",
+    "dev-preview",
+    "example.json"
+  ],
+  "type": "module",
   "exports": "./server.mjs",
-  "bin": { "jsonresume-preview": "./cli.mjs" },
-  "files": ["cli.mjs", "server.mjs", "dev-preview", "example.json"],
-  "scripts": { "test": "node --test dev-preview/*.test.mjs" },
+  "scripts": {
+    "lint": "oxlint .",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test dev-preview/*.test.mjs",
+    "build": "npm pack --dry-run",
+    "lockfile:normalize": "node scripts/lockfile-registry.mjs",
+    "lockfile:check": "node scripts/lockfile-registry.mjs --check"
+  },
   "dependencies": {
     "@wintermuted/ui-theme": "0.21.4",
     "jsonresume-theme-pico": "^0.0.2",
     "vite": "^7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "esbuild": true,
+    "fsevents": false
   }
 }

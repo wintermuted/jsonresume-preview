@@ -1,0 +1,10 @@
+{
+  "printWidth": 100,
+  "ignorePatterns": [
+    "dist",
+    "node_modules",
+    "coverage",
+    "package-lock.json",
+    "scripts/lockfile-registry.mjs"
+  ]
+}

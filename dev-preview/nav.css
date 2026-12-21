@@ -29,9 +29,13 @@
   color: var(--wm-color-text-secondary);
   text-decoration: none;
   border-block-end: 2px solid transparent;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
-.site-nav a:not(.site-nav-brand):hover { color: var(--wm-color-text); }
+.site-nav a:not(.site-nav-brand):hover {
+  color: var(--wm-color-text);
+}
 .site-nav a[aria-current="page"] {
   color: var(--wm-color-text);
   border-block-end-color: var(--wm-color-accent);
@@ -42,8 +46,13 @@
 }
 
 @media (max-width: 52rem) {
-  .site-nav { padding-inline: 1rem; column-gap: 1rem; }
+  .site-nav {
+    padding-inline: 1rem;
+    column-gap: 1rem;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-nav a { transition: none; }
+  .site-nav a {
+    transition: none;
+  }
 }

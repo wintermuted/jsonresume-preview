@@ -15,7 +15,10 @@ function myers(a, b, maxEdits) {
   for (let d = 0; d <= limit; d++) {
     trace.push(v.slice());
     for (let k = -d; k <= d; k += 2) {
-      let x = k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? v[offset + k + 1] : v[offset + k - 1] + 1;
+      let x =
+        k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1])
+          ? v[offset + k + 1]
+          : v[offset + k - 1] + 1;
       let y = x - k;
       while (x < n && y < m && a[x] === b[y]) {
         x++;
@@ -35,7 +38,8 @@ function backtrack(trace, offset, a, b) {
   for (let d = trace.length - 1; d >= 0; d--) {
     const v = trace[d];
     const k = x - y;
-    const previousK = k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? k + 1 : k - 1;
+    const previousK =
+      k === -d || (k !== d && v[offset + k - 1] < v[offset + k + 1]) ? k + 1 : k - 1;
     const previousX = v[offset + previousK];
     const previousY = previousX - previousK;
     while (x > previousX && y > previousY) {
@@ -60,11 +64,18 @@ export function lineEdits(beforeText, afterText, { maxEdits = 2000 } = {}) {
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let end = 0;
-  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  while (
+    end < a.length - start &&
+    end < b.length - start &&
+    a[a.length - 1 - end] === b[b.length - 1 - end]
+  )
+    end++;
   const middleA = a.slice(start, a.length - end);
   const middleB = b.slice(start, b.length - end);
-  const middle = myers(middleA, middleB, maxEdits)
-    ?? [...middleA.map((text) => ({ type: "del", text })), ...middleB.map((text) => ({ type: "add", text }))];
+  const middle = myers(middleA, middleB, maxEdits) ?? [
+    ...middleA.map((text) => ({ type: "del", text })),
+    ...middleB.map((text) => ({ type: "add", text })),
+  ];
   return [
     ...a.slice(0, start).map((text) => ({ type: "context", text })),
     ...middle,
@@ -72,6 +83,11 @@ export function lineEdits(beforeText, afterText, { maxEdits = 2000 } = {}) {
   ];
 }
 
+/**
+ * @param {string} beforeText
+ * @param {string} afterText
+ * @param {{ context?: number, maxEdits?: number }} [options]
+ */
 export function diffLines(beforeText, afterText, { context = 3, maxEdits } = {}) {
   let oldNumber = 0;
   let newNumber = 0;

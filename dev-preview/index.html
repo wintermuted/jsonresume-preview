@@ -1,76 +1,116 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="data:,">
-  <title>Resume preview</title>
-  <link rel="stylesheet" href="/__resume-preview/dashboard.css">
-  <script type="module" src="/__resume-preview/dashboard.js"></script>
-</head>
-<body>
-  <nav class="site-nav" aria-label="Resume preview">
-    <span class="site-nav-brand">Resume preview</span>
-    <ul>
-      <li><a href="/" aria-current="page">Dashboard</a></li>
-      <li><a href="/edit">Edit data</a></li>
-    </ul>
-  </nav>
-  <main>
-    <header>
-      <h1>Resume preview</h1>
-      <p>Save a resume file to refresh the previews and regenerate downloads, or <a href="/edit">edit the resume data</a> in a form.</p>
-    </header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Resume preview</title>
+    <link rel="stylesheet" href="/__resume-preview/dashboard.css" />
+    <script type="module" src="/__resume-preview/dashboard.js"></script>
+  </head>
+  <body>
+    <nav class="site-nav" aria-label="Resume preview">
+      <span class="site-nav-brand">Resume preview</span>
+      <ul>
+        <li><a href="/" aria-current="page">Dashboard</a></li>
+        <li><a href="/edit">Edit data</a></li>
+      </ul>
+    </nav>
+    <main>
+      <header>
+        <h1>Resume preview</h1>
+        <p>
+          Save a resume file to refresh the previews and regenerate downloads, or
+          <a href="/edit">edit the resume data</a> in a form.
+        </p>
+      </header>
 
-    <section aria-labelledby="compilation">
-      <div class="section-heading">
-        <h2 id="compilation">Compilation</h2>
-        <p id="build-status" class="wm-badge" role="status">Connecting</p>
-      </div>
-      <dl class="stage-list">
-        <div><dt>HTML previews</dt><dd id="html-status">Waiting for the server</dd></div>
-        <div><dt>PDF and Word exports</dt><dd id="downloads-status">Waiting for the server</dd></div>
-      </dl>
-      <p id="connection-status" role="status"></p>
-      <details id="render-error" hidden open>
-        <summary id="error-title">Render error</summary>
-        <p>Fix the issue below and save the file to try again.</p>
-        <pre id="error-detail"></pre>
-      </details>
-      <noscript>Enable JavaScript to see live compilation status and download links.</noscript>
-    </section>
+      <section aria-labelledby="compilation">
+        <div class="section-heading">
+          <h2 id="compilation">Compilation</h2>
+          <p id="build-status" class="wm-badge" role="status">Connecting</p>
+        </div>
+        <dl class="stage-list">
+          <div>
+            <dt>HTML previews</dt>
+            <dd id="html-status">Waiting for the server</dd>
+          </div>
+          <div>
+            <dt>PDF and Word exports</dt>
+            <dd id="downloads-status">Waiting for the server</dd>
+          </div>
+        </dl>
+        <p id="connection-status" role="status"></p>
+        <details id="render-error" hidden open>
+          <summary id="error-title">Render error</summary>
+          <p>Fix the issue below and save the file to try again.</p>
+          <pre id="error-detail"></pre>
+        </details>
+        <noscript>Enable JavaScript to see live compilation status and download links.</noscript>
+      </section>
 
-    <section aria-labelledby="outputs">
-      <div class="section-heading"><h2 id="outputs">Outputs</h2></div>
-      <p id="output-status" role="status">Links appear after the first successful render.</p>
-      <div class="output-row" id="long-form" hidden>
-        <div>
-          <h3>Long-form resume</h3>
-          <p class="output-sources" data-output="long-form"></p>
+      <section aria-labelledby="outputs">
+        <div class="section-heading"><h2 id="outputs">Outputs</h2></div>
+        <p id="output-status" role="status">Links appear after the first successful render.</p>
+        <div class="output-row" id="long-form" hidden>
+          <div>
+            <h3>Long-form resume</h3>
+            <p class="output-sources" data-output="long-form"></p>
+          </div>
+          <div class="output-links">
+            <a
+              class="wm-btn wm-btn-primary"
+              href="/long-form.html"
+              aria-label="Preview long-form resume"
+              >Preview HTML</a
+            >
+            <a
+              class="wm-btn wm-btn-secondary"
+              data-download
+              href="/long-form.pdf"
+              download
+              aria-label="Download long-form PDF"
+              >PDF</a
+            >
+            <a
+              class="wm-btn wm-btn-secondary"
+              data-download
+              href="/long-form.docx"
+              download
+              aria-label="Download long-form Word document"
+              >Word</a
+            >
+          </div>
         </div>
-        <div class="output-links">
-          <a class="wm-btn wm-btn-primary" href="/long-form.html" aria-label="Preview long-form resume">Preview HTML</a>
-          <a class="wm-btn wm-btn-secondary" data-download href="/long-form.pdf" download aria-label="Download long-form PDF">PDF</a>
-          <a class="wm-btn wm-btn-secondary" data-download href="/long-form.docx" download aria-label="Download long-form Word document">Word</a>
+        <div class="output-row" id="short-form" hidden>
+          <div>
+            <h3>Short-form resume</h3>
+            <p class="output-sources" data-output="short-form"></p>
+          </div>
+          <div class="output-links">
+            <a
+              class="wm-btn wm-btn-primary"
+              href="/short-form.html"
+              aria-label="Preview short-form resume"
+              >Preview HTML</a
+            >
+            <a
+              class="wm-btn wm-btn-secondary"
+              data-download
+              href="/short-form.pdf"
+              download
+              aria-label="Download short-form PDF"
+              >PDF</a
+            >
+          </div>
         </div>
-      </div>
-      <div class="output-row" id="short-form" hidden>
-        <div>
-          <h3>Short-form resume</h3>
-          <p class="output-sources" data-output="short-form"></p>
-        </div>
-        <div class="output-links">
-          <a class="wm-btn wm-btn-primary" href="/short-form.html" aria-label="Preview short-form resume">Preview HTML</a>
-          <a class="wm-btn wm-btn-secondary" data-download href="/short-form.pdf" download aria-label="Download short-form PDF">PDF</a>
-        </div>
-      </div>
-    </section>
+      </section>
 
-    <section aria-labelledby="sources">
-      <div class="section-heading"><h2 id="sources">Sources</h2></div>
-      <p id="sources-status" role="status">Reading sources...</p>
-      <div id="source-list"></div>
-    </section>
-  </main>
-</body>
+      <section aria-labelledby="sources">
+        <div class="section-heading"><h2 id="sources">Sources</h2></div>
+        <p id="sources-status" role="status">Reading sources...</p>
+        <div id="source-list"></div>
+      </section>
+    </main>
+  </body>
 </html>
