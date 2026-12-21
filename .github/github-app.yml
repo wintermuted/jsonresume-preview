@@ -1,0 +1,12 @@
+scripts:
+  - name: Install dependencies
+    command: npm ci
+    triggers:
+      - session.create
+  - name: Run resume preview
+    command: node cli.mjs example.json
+  - name: Run tests
+    command: npm test
+
+server_ready_pattern: 'Local:\s+(https?://\S+)'
+auto_open_in_browser: true
