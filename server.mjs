@@ -11,29 +11,60 @@ const theme = createRequire(import.meta.url);
 const dashboardPrefix = "/__resume-preview";
 
 export async function startPreview({
-  root, documents, watchDirectories, renderOutput, standalone = false,
+  root,
+  documents,
+  watchDirectories,
+  renderOutput,
+  standalone = false,
 }) {
-  const dashboardFiles = await Promise.all([
-    ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
-    ["/edit", "text/html", new URL("./dev-preview/editor.html", import.meta.url)],
-    ...["dashboard.css", "dashboard.js", "editor.css", "editor.js", "nav.css", "json-spans.mjs"].map((file) => [
-      `${dashboardPrefix}/${file}`, file.endsWith(".css") ? "text/css" : "text/javascript",
-      new URL(`./dev-preview/${file}`, import.meta.url),
-    ]),
-    ...["tokens.css", "base.css", "components/badge.css", "components/button.css",
-      "components/tab-bar.css", "components/side-nav.css"].map((file) => [
-      `${dashboardPrefix}/theme/${path.posix.basename(file)}`, "text/css",
-      theme.resolve(`@wintermuted/ui-theme/styles/${file}`),
-    ]),
-  ].map(async ([route, type, file]) => {
-    const body = await readFile(file);
-    return [route, {
-      type,
-      body: standalone && type === "text/html"
-        ? body.toString().replace('<html lang="en">', '<html lang="en" data-standalone>')
-        : body,
-    }];
-  }));
+  const dashboardFiles = await Promise.all(
+    [
+      ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
+      ["/edit", "text/html", new URL("./dev-preview/editor.html", import.meta.url)],
+      ...[
+        "dashboard.css",
+        "dashboard.js",
+        "editor.css",
+        "editor.js",
+        "nav.css",
+        "json-spans.mjs",
+      ].map((file) => [
+        `${dashboardPrefix}/${file}`,
+        file.endsWith(".css") ? "text/css" : "text/javascript",
+        new URL(`./dev-preview/${file}`, import.meta.url),
+      ]),
+      ...[
+        "tokens.css",
+        "base.css",
+        "components/badge.css",
+        "components/button.css",
+        "components/tab-bar.css",
+        "components/side-nav.css",
+      ].map((file) => [
+        `${dashboardPrefix}/theme/${path.posix.basename(file)}`,
+        "text/css",
+        theme.resolve(`@wintermuted/ui-theme/styles/${file}`),
+      ]),
+    ].map(
+      /** @returns {Promise<[string | URL, { type: string | URL, body: string | Buffer }]>} */ async ([
+        route,
+        type,
+        file,
+      ]) => {
+        const body = await readFile(file);
+        return [
+          route,
+          {
+            type,
+            body:
+              standalone && type === "text/html"
+                ? body.toString().replace('<html lang="en">', '<html lang="en" data-standalone>')
+                : body,
+          },
+        ];
+      },
+    ),
+  );
   const dashboard = new Map(dashboardFiles);
   const dist = standalone ? tmpdir() : path.join(root, "dist");
   await mkdir(dist, { recursive: true });
@@ -54,7 +85,8 @@ export async function startPreview({
   const streams = new Set();
 
   function statusEvent() {
-    const freshness = (output) => !output ? "unavailable" : output.revision === revision ? "current" : "previous";
+    const freshness = (output) =>
+      !output ? "unavailable" : output.revision === revision ? "current" : "previous";
     return `data: ${JSON.stringify({ phase, failure, html: freshness(html), downloads: freshness(downloads), sources })}\n\n`;
   }
 
@@ -95,7 +127,10 @@ export async function startPreview({
     }
     const file = dashboard.get(pathname);
     if (file) {
-      response.writeHead(200, { "Content-Type": `${file.type}; charset=utf-8`, "Cache-Control": "no-store" });
+      response.writeHead(200, {
+        "Content-Type": `${file.type}; charset=utf-8`,
+        "Cache-Control": "no-store",
+      });
       response.end(file.body);
       return;
     }
@@ -105,7 +140,10 @@ export async function startPreview({
 
     const output = isDownload ? downloads : html;
     if (!output) {
-      response.writeHead(503, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+      response.writeHead(503, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+      });
       response.end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Output not available</title>
   <script type="module" src="/@vite/client"></script>
   <h1>Output not available yet</h1><p><a href="/">Check compilation status</a></p></html>`);
@@ -143,8 +181,11 @@ export async function startPreview({
         if (format === "all") downloads = html;
         const needsDownloads = format === "html" && !standalone;
         publishStatus(needsDownloads ? "downloads" : "ready");
-        server.config.logger.info(needsDownloads
-          ? "HTML is ready. Generating PDF and Word exports." : "Preview is up to date.");
+        server.config.logger.info(
+          needsDownloads
+            ? "HTML is ready. Generating PDF and Word exports."
+            : "Preview is up to date.",
+        );
         refresh();
         await removeUnused(previousHtml?.generation, previousDownloads?.generation);
       } catch (error) {
@@ -165,12 +206,14 @@ export async function startPreview({
     const current = revision;
     publishStatus("html");
     refreshSources();
-    running = render(current).catch((error) => {
-      server.config.logger.error(`Resume preview: ${error.message}`);
-    }).finally(() => {
-      running = undefined;
-      if (current !== revision && !timer) startRender();
-    });
+    running = render(current)
+      .catch((error) => {
+        server.config.logger.error(`Resume preview: ${error.message}`);
+      })
+      .finally(() => {
+        running = undefined;
+        if (current !== revision && !timer) startRender();
+      });
   }
 
   function scheduleRender() {
@@ -205,23 +248,29 @@ export async function startPreview({
         watch: null,
         fs: { allow: [preview] },
       },
-      plugins: [{
-        name: "local-resume-preview",
-        configureServer(vite) {
-          vite.middlewares.use((request, response, next) => {
-            handleDocumentsApi(root, dashboardPrefix, request, response, documents)
-              .then((handled) => handled || next())
-              .catch(next);
-          });
-          vite.middlewares.use(servePreview);
+      plugins: [
+        {
+          name: "local-resume-preview",
+          configureServer(vite) {
+            vite.middlewares.use((request, response, next) => {
+              handleDocumentsApi(root, dashboardPrefix, request, response, documents)
+                .then((handled) => handled || next())
+                .catch(next);
+            });
+            vite.middlewares.use(servePreview);
+          },
         },
-      }],
+      ],
     });
     for (const directory of watchDirectories) {
       // Watch directories rather than individual files so atomic editor saves are picked up.
-      const watcher = watch(path.resolve(root, directory), { recursive: !standalone }, (_event, file) => {
-        if (!standalone || !file || file === documents.resume) scheduleRender();
-      });
+      const watcher = watch(
+        path.resolve(root, directory),
+        { recursive: !standalone },
+        (_event, file) => {
+          if (!standalone || !file || file === documents.resume) scheduleRender();
+        },
+      );
       watcher.on("error", (error) => {
         server.config.logger.error(`Could not watch ${directory}: ${error.message}`);
         process.exitCode = 1;
@@ -230,14 +279,18 @@ export async function startPreview({
       watchers.push(watcher);
     }
     for (const signal of ["SIGINT", "SIGTERM"]) {
-      process.once(signal, () => close().catch((error) => {
-        console.error(error);
-        process.exitCode = 1;
-      }));
+      process.once(signal, () =>
+        close().catch((error) => {
+          console.error(error);
+          process.exitCode = 1;
+        }),
+      );
     }
     await server.listen();
     const [url] = server.resolvedUrls?.local ?? [];
-    console.log(`Resume preview\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`);
+    console.log(
+      `Resume preview\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`,
+    );
     startRender();
   } catch (error) {
     await close();

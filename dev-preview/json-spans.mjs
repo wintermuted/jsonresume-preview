@@ -7,7 +7,7 @@ export function parseWithSpans(text) {
   };
   const readString = () => {
     const start = i++;
-    while (text[i] !== "\"") i += text[i] === "\\" ? 2 : 1;
+    while (text[i] !== '"') i += text[i] === "\\" ? 2 : 1;
     i++;
     return JSON.parse(text.slice(start, i));
   };
@@ -50,8 +50,9 @@ export function parseWithSpans(text) {
       return finish(node);
     }
     node.type = "primitive";
-    if (text[i] === "\"") readString();
-    else i += text.slice(i).match(/^(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/)[0].length;
+    if (text[i] === '"') readString();
+    else
+      i += text.slice(i).match(/^(?:-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)/)[0].length;
     return finish(node);
   };
   return value();

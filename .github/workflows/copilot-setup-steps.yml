@@ -1,0 +1,28 @@
+name: Copilot setup steps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      [".github/workflows/copilot-setup-steps.yml", "package.json", "package-lock.json", ".nvmrc"]
+  pull_request:
+    paths:
+      [".github/workflows/copilot-setup-steps.yml", "package.json", "package-lock.json", ".nvmrc"]
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test

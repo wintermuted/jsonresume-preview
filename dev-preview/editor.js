@@ -23,7 +23,10 @@ const nav = byId("section-nav");
 new ResizeObserver(([entry]) => {
   document.documentElement.style.setProperty("--bar-height", `${entry.target.offsetHeight}px`);
 }).observe(document.querySelector(".editor-bar"));
-let active = !standalone && new URLSearchParams(location.search).get("file") === "profile" ? "profile" : "resume";
+let active =
+  !standalone && new URLSearchParams(location.search).get("file") === "profile"
+    ? "profile"
+    : "resume";
 let saving = false;
 let idCounter = 0;
 const changesStorageKey = "resume-editor-changes";
@@ -71,7 +74,7 @@ const sectionIdFor = (key) => `section-${String(key).replace(/[^\w-]/g, "")}`;
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-const text = (value) => typeof value === "string" && value.trim() ? value.trim() : undefined;
+const text = (value) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
 const nextId = (prefix) => `${prefix}-${++idCounter}`;
 const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -109,57 +112,97 @@ function setStatus(message, tone) {
 const acronyms = { url: "URL", id: "ID" };
 function humanize(key) {
   if (typeof key !== "string" || /^[_$]/.test(key)) return String(key);
-  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[\s_-]+/).map((word) => word.toLowerCase());
+  const words = key
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[\s_-]+/)
+    .map((word) => word.toLowerCase());
   return words.map((word, index) => acronyms[word] ?? (index ? word : capitalize(word))).join(" ");
 }
 
 const singulars = {
-  work: "role", education: "education entry", skills: "skill group", projects: "project",
-  volunteer: "volunteer role", languages: "language", interests: "interest", highlights: "highlight",
-  keywords: "keyword", profiles: "profile", roles: "role", images: "image", diagrams: "diagram",
-  limitations: "limitation", hiddenSections: "hidden section", awards: "award", courses: "course",
-  _aliases: "alias", references: "reference", publications: "publication", certificates: "certificate",
+  work: "role",
+  education: "education entry",
+  skills: "skill group",
+  projects: "project",
+  volunteer: "volunteer role",
+  languages: "language",
+  interests: "interest",
+  highlights: "highlight",
+  keywords: "keyword",
+  profiles: "profile",
+  roles: "role",
+  images: "image",
+  diagrams: "diagram",
+  limitations: "limitation",
+  hiddenSections: "hidden section",
+  awards: "award",
+  courses: "course",
+  _aliases: "alias",
+  references: "reference",
+  publications: "publication",
+  certificates: "certificate",
 };
 function singular(key) {
   if (singulars[key]) return singulars[key];
-  return typeof key === "string" && key.endsWith("s") ? humanize(key.slice(0, -1)).toLowerCase() : "item";
+  return typeof key === "string" && key.endsWith("s")
+    ? humanize(key.slice(0, -1)).toLowerCase()
+    : "item";
 }
 
-const longKeys = new Set(["summary", "description", "text", "definition", "_shortSummary", "basis", "caption"]);
+const longKeys = new Set([
+  "summary",
+  "description",
+  "text",
+  "definition",
+  "_shortSummary",
+  "basis",
+  "caption",
+]);
 const longListKeys = new Set(["highlights", "limitations"]);
 
 function isLong(key, value, override) {
   if (override !== undefined) return override;
-  return typeof value === "string" && (longKeys.has(key) || value.length > 80 || value.includes("\n"));
+  return (
+    typeof value === "string" && (longKeys.has(key) || value.length > 80 || value.includes("\n"))
+  );
 }
 
 // Fields reflect the file as-is: warnings explain problems without blocking a save.
 function fieldProblems(key, value) {
   const problems = [];
   if (typeof value !== "string") return problems;
-  if (/Date$/.test(key) && value && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(value)) {
+  if (String(key).endsWith("Date") && value && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(value)) {
     problems.push("Use YYYY, YYYY-MM or YYYY-MM-DD.");
   }
+  // oxlint-disable-next-line no-control-regex -- the range deliberately spans every ASCII character.
   const nonAscii = [...new Set(value.match(/[^\x00-\x7e]/g) ?? [])];
-  if (nonAscii.length) problems.push(`Contains non-ASCII characters (${nonAscii.join(" ")}); resume text should be ASCII.`);
+  if (nonAscii.length)
+    problems.push(
+      `Contains non-ASCII characters (${nonAscii.join(" ")}); resume text should be ASCII.`,
+    );
   return problems;
 }
 
 function renderField(parent, key, context = {}) {
   const value = parent[key];
   const id = nextId("field");
-  const long = typeof value === "string" || value === null ? isLong(key, value ?? "", context.long) : false;
-  const wrap = element("div", { className: `field${long ? " field-wide" : ""}${typeof value === "boolean" ? " field-check" : ""}` });
+  const long =
+    typeof value === "string" || value === null ? isLong(key, value ?? "", context.long) : false;
+  const wrap = element("div", {
+    className: `field${long ? " field-wide" : ""}${typeof value === "boolean" ? " field-check" : ""}`,
+  });
   const label = element("label", { htmlFor: id, textContent: context.label ?? humanize(key) });
   if (context.hideLabel) label.className = "visually-hidden";
 
   let control;
-  if (typeof value === "boolean") control = element("input", { type: "checkbox", id, checked: value });
-  else if (typeof value === "number") control = element("input", { type: "number", id, step: "any", value: String(value) });
+  if (typeof value === "boolean")
+    control = element("input", { type: "checkbox", id, checked: value });
+  else if (typeof value === "number")
+    control = element("input", { type: "number", id, step: "any", value: String(value) });
   else if (long) control = element("textarea", { id, value: value ?? "", rows: 2 });
   else control = element("input", { type: "text", id, value: value ?? "" });
   if (key === "definition") control.classList.add("code");
-  if (typeof key === "string" && /Date$/.test(key)) control.placeholder = "YYYY-MM-DD";
+  if (typeof key === "string" && key.endsWith("Date")) control.placeholder = "YYYY-MM-DD";
   if (/^(url|website|src|\$schema|id|email)$/.test(key)) control.spellcheck = false;
   anchors.set(control, { parent, key });
   anchors.set(wrap, { parent, key });
@@ -198,16 +241,22 @@ function renderObjectFields(object, context = {}) {
   for (const [key, value] of Object.entries(object)) {
     if (Array.isArray(value)) {
       const labelId = nextId("group");
-      const group = element("div", { className: "group field-wide", role: "group" },
+      const group = element(
+        "div",
+        { className: "group field-wide", role: "group" },
         element("p", { className: "group-label", id: labelId, textContent: humanize(key) }),
-        renderArray(object, key, { onChange: context.onChange }));
+        renderArray(object, key, { onChange: context.onChange }),
+      );
       group.setAttribute("aria-labelledby", labelId);
       anchors.set(group, { parent: object, key });
       fields.append(group);
     } else if (isObject(value)) {
-      const group = element("fieldset", { className: "group field-wide" },
+      const group = element(
+        "fieldset",
+        { className: "group field-wide" },
         element("legend", { className: "group-label", textContent: humanize(key) }),
-        renderObjectFields(value, context));
+        renderObjectFields(value, context),
+      );
       anchors.set(group, { parent: object, key });
       fields.append(group);
     } else {
@@ -219,9 +268,19 @@ function renderObjectFields(object, context = {}) {
 
 function itemTitle(item) {
   const ref = isObject(item.ref) ? item.ref : {};
-  const title = text(item.name) ?? text(item.title) ?? text(item.institution) ?? text(item.organization)
-    ?? text(item.language) ?? text(item.network) ?? text(ref.name) ?? text(item.ref) ?? text(item.position)
-    ?? text(item.id) ?? text(item.alt) ?? text(item.src);
+  const title =
+    text(item.name) ??
+    text(item.title) ??
+    text(item.institution) ??
+    text(item.organization) ??
+    text(item.language) ??
+    text(item.network) ??
+    text(ref.name) ??
+    text(item.ref) ??
+    text(item.position) ??
+    text(item.id) ??
+    text(item.alt) ??
+    text(item.src);
   const meta = [];
   const position = text(item.position) ?? text(ref.position);
   if (position && position !== title) meta.push(position);
@@ -230,8 +289,13 @@ function itemTitle(item) {
   if (text(item.startDate)) meta.push(`${item.startDate} to ${text(item.endDate) ?? "present"}`);
   else if (text(ref.startDate)) meta.push(`From ${ref.startDate}`);
   if (!meta.length) {
-    const excerpt = text(item.text) ?? text(item.summary) ?? text(item.description) ?? text(item.caption)
-      ?? text(item.fluency) ?? (Array.isArray(item.keywords) ? item.keywords.slice(0, 5).join(", ") : undefined);
+    const excerpt =
+      text(item.text) ??
+      text(item.summary) ??
+      text(item.description) ??
+      text(item.caption) ??
+      text(item.fluency) ??
+      (Array.isArray(item.keywords) ? item.keywords.slice(0, 5).join(", ") : undefined);
     if (excerpt) meta.push(excerpt.length > 90 ? `${excerpt.slice(0, 87)}...` : excerpt);
   }
   return { title, meta: meta.join(" · ") };
@@ -253,7 +317,8 @@ function rememberShapes(value, found = new Map()) {
   if (Array.isArray(value)) value.forEach((item) => rememberShapes(item, found));
   else if (isObject(value)) {
     for (const [name, child] of Object.entries(value)) {
-      if (Array.isArray(child) && child.length) found.set(name, [...(found.get(name) ?? []), ...structuredClone(child)]);
+      if (Array.isArray(child) && child.length)
+        found.set(name, [...(found.get(name) ?? []), ...structuredClone(child)]);
       rememberShapes(child, found);
     }
   }
@@ -290,7 +355,11 @@ function newItem(list, key) {
 
 function itemActions(list, index, name, draw) {
   const button = (action, label, disabled, handler) => {
-    const node = element("button", { type: "button", className: "icon-btn", disabled, title: label }, icon(action));
+    const node = element(
+      "button",
+      { type: "button", className: "icon-btn", disabled, title: label },
+      icon(action),
+    );
     node.dataset.action = action;
     node.setAttribute("aria-label", `${label}: ${name}`);
     node.addEventListener("click", handler);
@@ -300,19 +369,27 @@ function itemActions(list, index, name, draw) {
     const target = index + offset;
     [list[index], list[target]] = [list[target], list[index]];
     markDirty();
-    const action = target === 0 ? "down" : target === list.length - 1 ? "up" : offset < 0 ? "up" : "down";
+    const action =
+      target === 0 ? "down" : target === list.length - 1 ? "up" : offset < 0 ? "up" : "down";
     draw({ index: target, action });
     announce(`Moved ${name} to position ${target + 1} of ${list.length}.`);
   };
-  return element("div", { className: "row-actions" },
+  return element(
+    "div",
+    { className: "row-actions" },
     button("up", "Move up", index === 0, move(-1)),
     button("down", "Move down", index === list.length - 1, move(1)),
     button("remove", "Remove", false, () => {
       list.splice(index, 1);
       markDirty();
-      draw(list.length ? { index: Math.min(index, list.length - 1), action: "primary" } : { add: true });
+      draw(
+        list.length
+          ? { index: Math.min(index, list.length - 1), action: "primary" }
+          : { add: true },
+      );
       announce(`Removed ${name}. Save to apply, or discard changes to restore it.`);
-    }));
+    }),
+  );
 }
 
 function renderArray(parent, key, context = {}) {
@@ -323,18 +400,35 @@ function renderArray(parent, key, context = {}) {
     const list = parent[key];
     let items;
     if (!list.length) {
-      items = element("p", { className: "empty-list", textContent: `No ${singular(key)} entries yet.` });
+      items = element("p", {
+        className: "empty-list",
+        textContent: `No ${singular(key)} entries yet.`,
+      });
     } else {
-      const long = longListKeys.has(key) || list.some((value) => typeof value === "string" && value.length > 80);
+      const long =
+        longListKeys.has(key) ||
+        list.some((value) => typeof value === "string" && value.length > 80);
       items = element("ol", { className: list.some(isObject) ? "item-list" : "value-list" });
       list.forEach((item, index) => {
         const name = `${label} ${index + 1}`;
         const actions = itemActions(list, index, name, draw);
         if (!isObject(item)) {
-          const row = element("li", { className: "value-row" },
-            element("span", { className: "value-index", textContent: String(index + 1), ariaHidden: "true" }),
-            renderField(list, index, { label: name, hideLabel: true, long, onChange: context.onChange }),
-            actions);
+          const row = element(
+            "li",
+            { className: "value-row" },
+            element("span", {
+              className: "value-index",
+              textContent: String(index + 1),
+              ariaHidden: "true",
+            }),
+            renderField(list, index, {
+              label: name,
+              hideLabel: true,
+              long,
+              onChange: context.onChange,
+            }),
+            actions,
+          );
           anchors.set(row, { parent: list, key: index });
           items.append(row);
           return;
@@ -353,9 +447,14 @@ function renderArray(parent, key, context = {}) {
         toggle.dataset.action = "primary";
         toggle.setAttribute("aria-controls", bodyId);
         toggle.setAttribute("aria-expanded", String(expanded.has(item)));
-        const body = element("div", { className: "item-body", id: bodyId, hidden: !expanded.has(item) });
+        const body = element("div", {
+          className: "item-body",
+          id: bodyId,
+          hidden: !expanded.has(item),
+        });
         const fill = () => {
-          if (!body.childElementCount) body.append(renderObjectFields(item, { onChange: updateTitle }));
+          if (!body.childElementCount)
+            body.append(renderObjectFields(item, { onChange: updateTitle }));
         };
         if (expanded.has(item)) fill();
         toggle.addEventListener("click", () => {
@@ -367,14 +466,22 @@ function renderArray(parent, key, context = {}) {
           body.hidden = !open;
           toggle.setAttribute("aria-expanded", String(open));
         });
-        const entry = element("li", { className: "item" },
-          element("div", { className: "item-header" }, toggle, actions), body);
+        const entry = element(
+          "li",
+          { className: "item" },
+          element("div", { className: "item-header" }, toggle, actions),
+          body,
+        );
         anchors.set(entry, { parent: list, key: index });
         items.append(entry);
       });
     }
 
-    const add = element("button", { type: "button", className: "wm-btn wm-btn-secondary add-btn", textContent: `Add ${singular(key)}` });
+    const add = element("button", {
+      type: "button",
+      className: "wm-btn wm-btn-secondary add-btn",
+      textContent: `Add ${singular(key)}`,
+    });
     add.addEventListener("click", () => {
       const list = parent[key];
       const item = newItem(list, key);
@@ -392,8 +499,9 @@ function renderArray(parent, key, context = {}) {
     const row = items.children?.[focus.index];
     const target = focus.field
       ? row?.querySelector("input, textarea")
-      : row?.querySelector(`.item-header [data-action="${focus.action}"], :scope > .row-actions [data-action="${focus.action}"]`)
-        ?? row?.querySelector("input, textarea");
+      : (row?.querySelector(
+          `.item-header [data-action="${focus.action}"], :scope > .row-actions [data-action="${focus.action}"]`,
+        ) ?? row?.querySelector("input, textarea"));
     target?.focus();
   };
   draw();
@@ -415,16 +523,29 @@ function renderActive({ keepScroll = false } = {}) {
   hoverAnchor = null;
   hover = null;
   if (!doc) {
-    form.replaceChildren(element("p", { className: "form-loading", textContent: "Loading resume data..." }));
+    form.replaceChildren(
+      element("p", { className: "form-loading", textContent: "Loading resume data..." }),
+    );
     return;
   }
   if (doc.error) {
-    const retry = element("button", { type: "button", className: "wm-btn wm-btn-secondary", textContent: "Try again" });
+    const retry = element("button", {
+      type: "button",
+      className: "wm-btn wm-btn-secondary",
+      textContent: "Try again",
+    });
     retry.addEventListener("click", () => loadDocument(active).then(() => renderActive()));
-    form.replaceChildren(element("div", { className: "load-error", role: "alert" },
-      element("p", { textContent: doc.error }),
-      element("p", { textContent: "Fix the file in your editor; this page reloads it when the file changes." }),
-      retry));
+    form.replaceChildren(
+      element(
+        "div",
+        { className: "load-error", role: "alert" },
+        element("p", { textContent: doc.error }),
+        element("p", {
+          textContent: "Fix the file in your editor; this page reloads it when the file changes.",
+        }),
+        retry,
+      ),
+    );
     return;
   }
   const collapsedKeys = collapsedSections[active];
@@ -436,40 +557,63 @@ function renderActive({ keepScroll = false } = {}) {
     const bodyId = `${sectionId}-body`;
     const isCollapsed = collapsedKeys.has(String(key));
     const count = element("span", { className: "section-count" });
-    const toggle = element("button", { type: "button", className: "section-toggle" },
-      element("span", { className: "section-name", id: nameId, textContent: humanize(key) }), count);
+    const toggle = element(
+      "button",
+      { type: "button", className: "section-toggle" },
+      element("span", { className: "section-name", id: nameId, textContent: humanize(key) }),
+      count,
+    );
     toggle.setAttribute("aria-expanded", String(!isCollapsed));
     toggle.setAttribute("aria-controls", bodyId);
     const body = element("div", { className: "section-body", id: bodyId, hidden: isCollapsed });
-    const section = element("section", { className: `data-section${isCollapsed ? " is-collapsed" : ""}`, id: sectionId },
-      element("h2", { id: headingId, className: "section-head" }, toggle), body);
+    const section = element(
+      "section",
+      { className: `data-section${isCollapsed ? " is-collapsed" : ""}`, id: sectionId },
+      element("h2", { id: headingId, className: "section-head" }, toggle),
+      body,
+    );
     section.setAttribute("aria-labelledby", nameId);
     anchors.set(section, { parent: doc.data, key });
-    toggle.addEventListener("click", () => setSectionCollapsed(section, !section.classList.contains("is-collapsed")));
+    toggle.addEventListener("click", () =>
+      setSectionCollapsed(section, !section.classList.contains("is-collapsed")),
+    );
     const showCount = () => {
       const list = doc.data[key];
-      count.replaceChildren(...(Array.isArray(list)
-        ? [String(list.length), element("span", { className: "visually-hidden", textContent: list.length === 1 ? " entry" : " entries" })]
-        : []));
+      count.replaceChildren(
+        ...(Array.isArray(list)
+          ? [
+              String(list.length),
+              element("span", {
+                className: "visually-hidden",
+                textContent: list.length === 1 ? " entry" : " entries",
+              }),
+            ]
+          : []),
+      );
     };
     showCount();
     if (Array.isArray(value)) {
-      body.append(renderArray(doc.data, key, {
-        onList: () => {
-          showCount();
-          renderNav(docs.get(active));
-        },
-        onTitle: () => {
-          if (!building) renderNav(docs.get(active));
-        },
-      }));
+      body.append(
+        renderArray(doc.data, key, {
+          onList: () => {
+            showCount();
+            renderNav(docs.get(active));
+          },
+          onTitle: () => {
+            if (!building) renderNav(docs.get(active));
+          },
+        }),
+      );
     } else if (isObject(value)) body.append(renderObjectFields(value));
     else body.append(renderField(doc.data, key, { label: humanize(key), hideLabel: true }));
     return section;
   });
-  const tools = element("div", { className: "form-tools" },
+  const tools = element(
+    "div",
+    { className: "form-tools" },
     element("button", { type: "button", className: "text-btn", textContent: "Collapse all" }),
-    element("button", { type: "button", className: "text-btn", textContent: "Expand all" }));
+    element("button", { type: "button", className: "text-btn", textContent: "Expand all" }),
+  );
   tools.children[0].addEventListener("click", () => setAllSections(true));
   tools.children[1].addEventListener("click", () => setAllSections(false));
   form.replaceChildren(tools, ...sections);
@@ -480,8 +624,12 @@ function renderActive({ keepScroll = false } = {}) {
 
 function persistCollapsed() {
   try {
-    localStorage.setItem(collapsedStorageKey, JSON.stringify(
-      Object.fromEntries(Object.entries(collapsedSections).map(([id, keys]) => [id, [...keys]]))));
+    localStorage.setItem(
+      collapsedStorageKey,
+      JSON.stringify(
+        Object.fromEntries(Object.entries(collapsedSections).map(([id, keys]) => [id, [...keys]])),
+      ),
+    );
   } catch {
     // Not persisting the choice is fine.
   }
@@ -500,7 +648,8 @@ function setSectionCollapsed(section, collapse) {
 }
 
 function setAllSections(collapse) {
-  for (const section of form.querySelectorAll(":scope > .data-section")) setSectionCollapsed(section, collapse);
+  for (const section of form.querySelectorAll(":scope > .data-section"))
+    setSectionCollapsed(section, collapse);
   announce(collapse ? "Collapsed all sections." : "Expanded all sections.");
 }
 
@@ -508,7 +657,11 @@ function setAllSections(collapse) {
 function reveal(node) {
   const section = node.closest(".data-section");
   if (section?.classList.contains("is-collapsed")) setSectionCollapsed(section, false);
-  for (let body = node.closest(".item-body"); body; body = body.parentElement?.closest(".item-body")) {
+  for (
+    let body = node.closest(".item-body");
+    body;
+    body = body.parentElement?.closest(".item-body")
+  ) {
     if (body.hidden) form.querySelector(`[aria-controls="${body.id}"]`)?.click();
   }
 }
@@ -536,7 +689,11 @@ function renderNav(doc) {
         // Entries that share a name (two roles at one employer) are told apart by the start of their details.
         const twin = summaries.some((other, at) => at !== index && other.title === title);
         const qualifier = twin ? meta.split(" · ")[0] : "";
-        const entryLink = element("a", { href: `#${sectionIdFor(key)}`, textContent: qualifier ? `${title} · ${qualifier}` : title, title: meta ? `${title}: ${meta}` : title });
+        const entryLink = element("a", {
+          href: `#${sectionIdFor(key)}`,
+          textContent: qualifier ? `${title} · ${qualifier}` : title,
+          title: meta ? `${title}: ${meta}` : title,
+        });
         entryLink.dataset.section = String(key);
         entryLink.dataset.item = String(index);
         navLinks.set(`${key}:${index}`, entryLink);
@@ -559,8 +716,12 @@ function keepInView(container, node) {
 
 function markNav() {
   const [section, index] = follow?.path ?? [];
-  const current = section === undefined ? null
-    : navLinks.get(typeof index === "number" ? `${section}:${index}` : String(section)) ?? navLinks.get(String(section)) ?? null;
+  const current =
+    section === undefined
+      ? null
+      : (navLinks.get(typeof index === "number" ? `${section}:${index}` : String(section)) ??
+        navLinks.get(String(section)) ??
+        null);
   for (const link of nav.querySelectorAll("a[aria-current]")) {
     if (link !== current) link.removeAttribute("aria-current");
   }
@@ -572,7 +733,9 @@ function markNav() {
 
 function openItem(section, index) {
   setSectionCollapsed(section, false);
-  const entry = section.querySelector(`:scope > .section-body > .list-editor > .item-list > :nth-child(${index + 1})`);
+  const entry = section.querySelector(
+    `:scope > .section-body > .list-editor > .item-list > :nth-child(${index + 1})`,
+  );
   if (!entry) return;
   const toggle = entry.querySelector(":scope > .item-header > .item-toggle");
   if (toggle?.getAttribute("aria-expanded") === "false") toggle.click();
@@ -594,8 +757,9 @@ function updateChrome() {
   const conflicted = [...docs].find(([, doc]) => doc.conflict);
   byId("conflict").hidden = !conflicted;
   if (conflicted) {
-    byId("conflict-message").textContent = `${files[conflicted[0]]} changed on disk after you started editing. `
-      + "Reload it to see the new version and lose your unsaved edits to it, or keep your edits and replace the file when you save.";
+    byId("conflict-message").textContent =
+      `${files[conflicted[0]]} changed on disk after you started editing. ` +
+      "Reload it to see the new version and lose your unsaved edits to it, or keep your edits and replace the file when you save.";
     byId("conflict").dataset.doc = conflicted[0];
   }
   scheduleChanges();
@@ -608,7 +772,11 @@ function markDirty() {
     doc.dirty = true;
     updateChrome();
   }
-  setStatus(`Unsaved changes in ${dirtyDocs().map(([id]) => files[id]).join(" and ")}`);
+  setStatus(
+    `Unsaved changes in ${dirtyDocs()
+      .map(([id]) => files[id])
+      .join(" and ")}`,
+  );
   scheduleChanges();
 }
 
@@ -624,10 +792,23 @@ async function loadDocument(id) {
       byId("tab-resume").firstChild.textContent = `${body.path} `;
     }
     for (const [name, samples] of rememberShapes(body.data)) shapes.set(name, samples);
-    docs.set(id, { data: body.data, hash: body.hash, dirty: false, conflict: false, revision: 0, shapes, stale: new Set(previous?.stale) });
+    docs.set(id, {
+      data: body.data,
+      hash: body.hash,
+      dirty: false,
+      conflict: false,
+      revision: 0,
+      shapes,
+      stale: new Set(previous?.stale),
+    });
     if (previous?.hash) docs.get(id).stale.add(previous.hash);
   } catch (error) {
-    docs.set(id, { error: error.message, shapes, stale: new Set(previous?.stale), hash: previous?.hash });
+    docs.set(id, {
+      error: error.message,
+      shapes,
+      stale: new Set(previous?.stale),
+      hash: previous?.hash,
+    });
   }
   updateChrome();
 }
@@ -667,9 +848,11 @@ function prunedCopy(value) {
   }
   if (isObject(value)) {
     const blanks = templated.get(value);
-    return Object.fromEntries(Object.entries(value)
-      .filter(([key, child]) => !(blanks?.has(key) && typeof child === "string" && !child.trim()))
-      .map(([key, child]) => [key, prunedCopy(child)]));
+    return Object.fromEntries(
+      Object.entries(value)
+        .filter(([key, child]) => !(blanks?.has(key) && typeof child === "string" && !child.trim()))
+        .map(([key, child]) => [key, prunedCopy(child)]),
+    );
   }
   return value;
 }
@@ -681,7 +864,9 @@ function scheduleChanges({ immediate = false } = {}) {
   byId("changes-file").textContent = files[active];
   const doc = docs.get(active);
   if (!doc || doc.error) {
-    showChanges({ message: doc?.error ? `${files[active]} could not be loaded.` : "Loading JSON..." });
+    showChanges({
+      message: doc?.error ? `${files[active]} could not be loaded.` : "Loading JSON...",
+    });
     return;
   }
   changesStale = true;
@@ -700,17 +885,23 @@ async function loadChanges(id) {
     if (!response.ok) throw new Error(body.error);
     if (revision === changesRevision) showChanges(body);
   } catch (error) {
-    if (revision === changesRevision) showChanges({ message: `Could not preview the JSON: ${error.message}`, tone: "error" });
+    if (revision === changesRevision)
+      showChanges({ message: `Could not preview the JSON: ${error.message}`, tone: "error" });
   }
 }
 
 // Marks the part of a removed/added line pair that differs, so one edited sentence stands out.
 function changedSpan(oldText, newText) {
   let start = 0;
-  while (start < oldText.length && start < newText.length && oldText[start] === newText[start]) start++;
+  while (start < oldText.length && start < newText.length && oldText[start] === newText[start])
+    start++;
   let end = 0;
-  while (end < oldText.length - start && end < newText.length - start
-    && oldText[oldText.length - 1 - end] === newText[newText.length - 1 - end]) end++;
+  while (
+    end < oldText.length - start &&
+    end < newText.length - start &&
+    oldText[oldText.length - 1 - end] === newText[newText.length - 1 - end]
+  )
+    end++;
   const shared = start + end;
   if (shared < Math.min(oldText.length, newText.length) * 0.3) return undefined;
   return { start, end };
@@ -756,24 +947,41 @@ function renderDiff(result) {
   const { lines, hunks } = result;
   const full = changesView === "full";
   const spans = pairedSpans(lines);
-  const rows = new Array(lines.length);
+  const rows = Array.from({ length: lines.length });
   const signs = { context: " ", add: "+", del: "-" };
-  const table = element("table", { className: "diff" },
-    element("caption", { className: "visually-hidden", textContent: `${full ? "JSON" : "Changes"} for ${result.path}` }));
+  const table = element(
+    "table",
+    { className: "diff" },
+    element("caption", {
+      className: "visually-hidden",
+      textContent: `${full ? "JSON" : "Changes"} for ${result.path}`,
+    }),
+  );
   for (const group of full ? [{ from: 0, to: lines.length }] : hunks) {
     const body = element("tbody");
     if (!full) {
-      body.append(element("tr", { className: "diff-hunk" },
-        element("th", { colSpan: 4, scope: "colgroup",
-          textContent: `@@ -${group.oldStart},${group.oldLines} +${group.newStart},${group.newLines} @@` })));
+      body.append(
+        element(
+          "tr",
+          { className: "diff-hunk" },
+          element("th", {
+            colSpan: 4,
+            scope: "colgroup",
+            textContent: `@@ -${group.oldStart},${group.oldLines} +${group.newStart},${group.newLines} @@`,
+          }),
+        ),
+      );
     }
     for (let index = group.from; index < group.to; index++) {
       const line = lines[index];
-      const row = element("tr", { className: `diff-${line.type}` },
+      const row = element(
+        "tr",
+        { className: `diff-${line.type}` },
         element("td", { className: "diff-num", textContent: line.oldNumber ?? "" }),
         element("td", { className: "diff-num", textContent: line.newNumber ?? "" }),
         element("td", { className: "diff-sign", textContent: signs[line.type] }),
-        codeCell(line, spans.get(line)));
+        codeCell(line, spans.get(line)),
+      );
       rows[index] = row;
       body.append(row);
     }
@@ -799,16 +1007,26 @@ function showChanges(result) {
     note(result.message, result.tone);
     return;
   }
-  stat.replaceChildren(...(result.added || result.removed
-    ? [element("span", { className: "stat-add", textContent: `+${result.added}` }), " ",
-      element("span", { className: "stat-del", textContent: `-${result.removed}` }), " lines"]
-    : ["No changes"]));
+  stat.replaceChildren(
+    ...(result.added || result.removed
+      ? [
+          element("span", { className: "stat-add", textContent: `+${result.added}` }),
+          " ",
+          element("span", { className: "stat-del", textContent: `-${result.removed}` }),
+          " lines",
+        ]
+      : ["No changes"]),
+  );
   shown = { result, lines: result.lines, rows: [], indexByNew: [], jsonIndex: undefined };
   result.lines.forEach((line, index) => {
     if (line.newNumber) shown.indexByNew[line.newNumber] = index;
   });
   if (changesView === "changes" && !result.hunks.length) {
-    note(docs.get(active)?.dirty ? `No differences from ${files[active]} on disk.` : `No unsaved changes in ${files[active]}.`);
+    note(
+      docs.get(active)?.dirty
+        ? `No differences from ${files[active]} on disk.`
+        : `No unsaved changes in ${files[active]}.`,
+    );
     return;
   }
   const { table, rows } = renderDiff(result);
@@ -830,12 +1048,21 @@ function pathOf(root, target, path = []) {
 }
 
 function formatPath(path) {
-  return path.reduce((name, step) => typeof step === "number" ? `${name}[${step}]` : name ? `${name}.${step}` : step, "");
+  return path.reduce(
+    (name, step) =>
+      typeof step === "number" ? `${name}[${step}]` : name ? `${name}.${step}` : step,
+    "",
+  );
 }
 
 function jsonIndexFor(lines) {
   try {
-    return indexJson(`${lines.filter((line) => line.type !== "del").map((line) => line.text).join("\n")}\n`);
+    return indexJson(
+      `${lines
+        .filter((line) => line.type !== "del")
+        .map((line) => line.text)
+        .join("\n")}\n`,
+    );
   } catch {
     return null;
   }
@@ -851,7 +1078,8 @@ function scrollRowsIntoView(first, last) {
     return false;
   }
   const height = bottom - top;
-  const margin = height > changesBody.clientHeight - 48 ? 24 : (changesBody.clientHeight - height) / 2;
+  const margin =
+    height > changesBody.clientHeight - 48 ? 24 : (changesBody.clientHeight - height) / 2;
   changesBody.scrollTo({
     top: changesBody.scrollTop + (top - box.top) - margin,
     behavior: reducedMotion() ? "auto" : "smooth",
@@ -859,7 +1087,10 @@ function scrollRowsIntoView(first, last) {
   return true;
 }
 
-const describeRange = (range) => range.startLine === range.endLine ? `line ${range.startLine}` : `lines ${range.startLine}-${range.endLine}`;
+const describeRange = (range) =>
+  range.startLine === range.endLine
+    ? `line ${range.startLine}`
+    : `lines ${range.startLine}-${range.endLine}`;
 
 // The rows of the shown JSON that belong to a path; `range` is missing when the path is not in the JSON yet.
 function rangeRows(path) {
@@ -868,7 +1099,11 @@ function rangeRows(path) {
   const range = shown.jsonIndex ? shown.jsonIndex.find(path) : null;
   const rows = [];
   if (range) {
-    for (let index = shown.indexByNew[range.startLine]; index <= shown.indexByNew[range.endLine]; index++) {
+    for (
+      let index = shown.indexByNew[range.startLine];
+      index <= shown.indexByNew[range.endLine];
+      index++
+    ) {
       if (shown.rows[index]) rows.push(shown.rows[index]);
     }
   }
@@ -1027,11 +1262,16 @@ async function save() {
       // Only the version that was sent is saved; anything typed while the request was pending stays unsaved.
       if (doc.revision === revision) doc.dirty = false;
     }
-    const removed = stats.removed ? ` Removed ${stats.removed} empty ${stats.removed === 1 ? "entry" : "entries"}.` : "";
+    const removed = stats.removed
+      ? ` Removed ${stats.removed} empty ${stats.removed === 1 ? "entry" : "entries"}.`
+      : "";
     const pending = dirtyDocs().map(([id]) => files[id]);
-    setStatus(pending.length
-      ? `Saved.${removed} Edits made while saving are not saved yet: ${pending.join(" and ")}.`
-      : `Saved.${removed} The preview is rebuilding.`, pending.length ? undefined : "success");
+    setStatus(
+      pending.length
+        ? `Saved.${removed} Edits made while saving are not saved yet: ${pending.join(" and ")}.`
+        : `Saved.${removed} The preview is rebuilding.`,
+      pending.length ? undefined : "success",
+    );
   } catch (error) {
     setStatus(`Save failed: ${error.message}`, "error");
   } finally {
@@ -1042,7 +1282,11 @@ async function save() {
 
 async function discard() {
   const dirty = dirtyDocs().map(([id]) => id);
-  if (!dirty.length || !confirm(`Discard unsaved changes to ${dirty.map((id) => files[id]).join(" and ")}?`)) return;
+  if (
+    !dirty.length ||
+    !confirm(`Discard unsaved changes to ${dirty.map((id) => files[id]).join(" and ")}?`)
+  )
+    return;
   await Promise.all(dirty.map(loadDocument));
   renderActive({ keepScroll: true });
   setStatus("Changes discarded.");
@@ -1066,8 +1310,12 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
     event.preventDefault();
     const ids = Object.keys(files);
     const index = ids.indexOf(tab.dataset.doc);
-    const next = event.key === "Home" ? 0 : event.key === "End" ? ids.length - 1
-      : (index + (event.key === "ArrowRight" ? 1 : -1) + ids.length) % ids.length;
+    const next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? ids.length - 1
+          : (index + (event.key === "ArrowRight" ? 1 : -1) + ids.length) % ids.length;
     selectTab(ids[next], true);
   });
 }
@@ -1100,7 +1348,8 @@ nav.addEventListener("click", (event) => {
   followAnchor(anchors.get(section));
 });
 form.addEventListener("pointerover", (event) => {
-  if (event.pointerType === "mouse" || event.pointerType === "pen") setHover(anchorUnderPointer(event.target));
+  if (event.pointerType === "mouse" || event.pointerType === "pen")
+    setHover(anchorUnderPointer(event.target));
 });
 form.addEventListener("pointerleave", () => setHover(null));
 form.addEventListener("submit", (event) => event.preventDefault());
@@ -1139,7 +1388,13 @@ byId("keep-edits").addEventListener("click", async () => {
   updateChrome();
 });
 
-const buildLabels = { queued: "Queued", html: "Rendering HTML", downloads: "Generating downloads", ready: "Preview up to date", failed: "Render failed" };
+const buildLabels = {
+  queued: "Queued",
+  html: "Rendering HTML",
+  downloads: "Generating downloads",
+  ready: "Preview up to date",
+  failed: "Render failed",
+};
 function updateBuild({ phase, failure }) {
   const badge = byId("build-status");
   badge.textContent = buildLabels[phase];
@@ -1162,7 +1417,8 @@ async function syncWithDisk(sources = []) {
         syncing.delete(source.id);
       }
       if (source.id === active) renderActive({ keepScroll: true });
-      if (!docs.get(source.id).error) announce(`Reloaded ${files[source.id]} after a change on disk.`);
+      if (!docs.get(source.id).error)
+        announce(`Reloaded ${files[source.id]} after a change on disk.`);
     } else if (!doc.conflict) {
       doc.conflict = true;
       updateChrome();
@@ -1190,4 +1446,7 @@ const hashed = hashSection ? anchors.get(hashSection) : undefined;
 if (hashed) followAnchor(hashed);
 setChangesOpen(changesOpen);
 const failed = [...docs].filter(([, doc]) => doc.error).map(([id]) => files[id]);
-setStatus(failed.length ? `Could not load ${failed.join(" and ")}.` : "All changes saved.", failed.length ? "error" : undefined);
+setStatus(
+  failed.length ? `Could not load ${failed.join(" and ")}.` : "All changes saved.",
+  failed.length ? "error" : undefined,
+);

@@ -1,77 +1,123 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" href="data:,">
-  <title>Edit resume data</title>
-  <link rel="stylesheet" href="/__resume-preview/editor.css">
-  <script type="module" src="/__resume-preview/editor.js"></script>
-</head>
-<body>
-  <a class="skip-link" href="#editor-form">Skip to the form</a>
-  <nav class="site-nav" aria-label="Resume preview">
-    <span class="site-nav-brand">Resume preview</span>
-    <ul>
-      <li><a href="/">Dashboard</a></li>
-      <li><a href="/edit" aria-current="page">Edit data</a></li>
-    </ul>
-  </nav>
-  <header class="editor-bar">
-    <div class="bar-title">
-      <h1>Edit resume data</h1>
-    </div>
-    <div class="wm-tab-bar" role="tablist" aria-label="File">
-      <button type="button" role="tab" id="tab-resume" class="wm-tab-btn" data-doc="resume" aria-controls="editor-panel">
-        resume.json <span class="tab-dirty" hidden>Unsaved</span>
-      </button>
-      <button type="button" role="tab" id="tab-profile" class="wm-tab-btn" data-doc="profile" aria-controls="editor-panel">
-        general.json <span class="tab-dirty" hidden>Unsaved</span>
-      </button>
-    </div>
-    <div class="bar-status">
-      <p id="save-status" role="status">Loading...</p>
-      <p id="build-line"><a id="build-status" class="wm-badge" href="/">Connecting</a> <span id="build-message"></span></p>
-    </div>
-    <div class="bar-actions">
-      <button type="button" id="toggle-changes" class="wm-btn wm-btn-secondary" aria-controls="changes-pane" aria-pressed="false">JSON</button>
-      <button type="button" id="discard" class="wm-btn wm-btn-secondary" disabled>Discard changes</button>
-      <button type="button" id="save" class="wm-btn wm-btn-primary" disabled aria-keyshortcuts="Control+S">Save</button>
-    </div>
-  </header>
-
-  <div id="conflict" class="conflict" role="alert" hidden>
-    <p id="conflict-message"></p>
-    <div class="conflict-actions">
-      <button type="button" id="reload-from-disk" class="wm-btn wm-btn-secondary">Reload from disk</button>
-      <button type="button" id="keep-edits" class="wm-btn wm-btn-secondary">Keep my edits</button>
-    </div>
-  </div>
-
-  <div class="editor-layout" id="editor-panel" role="tabpanel">
-    <nav class="section-nav" aria-label="Sections">
-      <ul class="wm-side-nav" id="section-nav"></ul>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Edit resume data</title>
+    <link rel="stylesheet" href="/__resume-preview/editor.css" />
+    <script type="module" src="/__resume-preview/editor.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#editor-form">Skip to the form</a>
+    <nav class="site-nav" aria-label="Resume preview">
+      <span class="site-nav-brand">Resume preview</span>
+      <ul>
+        <li><a href="/">Dashboard</a></li>
+        <li><a href="/edit" aria-current="page">Edit data</a></li>
+      </ul>
     </nav>
-    <form id="editor-form" novalidate>
-      <p class="form-loading">Loading resume data...</p>
-    </form>
-    <aside id="changes-pane" class="changes-pane" aria-labelledby="changes-heading" hidden>
-      <div class="changes-head">
-        <h2 id="changes-heading">JSON</h2>
-        <div class="view-switch" role="group" aria-label="What to show">
-          <button type="button" data-view="full" aria-pressed="true">Full file</button>
-          <button type="button" data-view="changes" aria-pressed="false">Changes only</button>
+    <header class="editor-bar">
+      <div class="bar-title">
+        <h1>Edit resume data</h1>
+      </div>
+      <div class="wm-tab-bar" role="tablist" aria-label="File">
+        <button
+          type="button"
+          role="tab"
+          id="tab-resume"
+          class="wm-tab-btn"
+          data-doc="resume"
+          aria-controls="editor-panel"
+        >
+          resume.json <span class="tab-dirty" hidden>Unsaved</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-profile"
+          class="wm-tab-btn"
+          data-doc="profile"
+          aria-controls="editor-panel"
+        >
+          general.json <span class="tab-dirty" hidden>Unsaved</span>
+        </button>
+      </div>
+      <div class="bar-status">
+        <p id="save-status" role="status">Loading...</p>
+        <p id="build-line">
+          <a id="build-status" class="wm-badge" href="/">Connecting</a>
+          <span id="build-message"></span>
+        </p>
+      </div>
+      <div class="bar-actions">
+        <button
+          type="button"
+          id="toggle-changes"
+          class="wm-btn wm-btn-secondary"
+          aria-controls="changes-pane"
+          aria-pressed="false"
+        >
+          JSON
+        </button>
+        <button type="button" id="discard" class="wm-btn wm-btn-secondary" disabled>
+          Discard changes
+        </button>
+        <button
+          type="button"
+          id="save"
+          class="wm-btn wm-btn-primary"
+          disabled
+          aria-keyshortcuts="Control+S"
+        >
+          Save
+        </button>
+      </div>
+    </header>
+
+    <div id="conflict" class="conflict" role="alert" hidden>
+      <p id="conflict-message"></p>
+      <div class="conflict-actions">
+        <button type="button" id="reload-from-disk" class="wm-btn wm-btn-secondary">
+          Reload from disk
+        </button>
+        <button type="button" id="keep-edits" class="wm-btn wm-btn-secondary">Keep my edits</button>
+      </div>
+    </div>
+
+    <div class="editor-layout" id="editor-panel" role="tabpanel">
+      <nav class="section-nav" aria-label="Sections">
+        <ul class="wm-side-nav" id="section-nav"></ul>
+      </nav>
+      <form id="editor-form" novalidate>
+        <p class="form-loading">Loading resume data...</p>
+      </form>
+      <aside id="changes-pane" class="changes-pane" aria-labelledby="changes-heading" hidden>
+        <div class="changes-head">
+          <h2 id="changes-heading">JSON</h2>
+          <div class="view-switch" role="group" aria-label="What to show">
+            <button type="button" data-view="full" aria-pressed="true">Full file</button>
+            <button type="button" data-view="changes" aria-pressed="false">Changes only</button>
+          </div>
+          <p id="changes-stat" class="changes-stat"></p>
         </div>
-        <p id="changes-stat" class="changes-stat"></p>
-      </div>
-      <p class="changes-hint">What Save will write to <span id="changes-file">resume.json</span>. Lines that differ from the file on disk are marked.</p>
-      <p id="changes-focus" class="changes-focus"></p>
-      <div id="changes-body" class="changes-body" tabindex="0" role="region" aria-label="JSON preview">
-        <p class="changes-empty">Loading JSON...</p>
-      </div>
-    </aside>
-  </div>
-  <p id="announcer" class="visually-hidden" aria-live="polite"></p>
-  <noscript>Enable JavaScript to edit resume data.</noscript>
-</body>
+        <p class="changes-hint">
+          What Save will write to <span id="changes-file">resume.json</span>. Lines that differ from
+          the file on disk are marked.
+        </p>
+        <p id="changes-focus" class="changes-focus"></p>
+        <div
+          id="changes-body"
+          class="changes-body"
+          tabindex="0"
+          role="region"
+          aria-label="JSON preview"
+        >
+          <p class="changes-empty">Loading JSON...</p>
+        </div>
+      </aside>
+    </div>
+    <p id="announcer" class="visually-hidden" aria-live="polite"></p>
+    <noscript>Enable JavaScript to edit resume data.</noscript>
+  </body>
 </html>
