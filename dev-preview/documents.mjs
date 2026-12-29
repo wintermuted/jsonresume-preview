@@ -13,7 +13,7 @@ export const editableDocuments = {
 const maxBodyBytes = 5 * 1024 * 1024;
 const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
-class HttpError extends Error {
+export class HttpError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
@@ -161,7 +161,7 @@ export async function previewDocument(root, id, data, files = editableDocuments)
   };
 }
 
-async function readBody(request) {
+export async function readBody(request) {
   const chunks = [];
   let size = 0;
   for await (const chunk of request) {
@@ -176,7 +176,7 @@ async function readBody(request) {
   }
 }
 
-function send(response, status, body) {
+export function send(response, status, body) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -185,7 +185,7 @@ function send(response, status, body) {
 }
 
 // Only same-origin loopback requests may read or write files. This blocks other websites and DNS rebinding.
-function assertLocalRequest(request) {
+export function assertLocalRequest(request) {
   const port = request.socket.localPort;
   const host = request.headers.host;
   if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(host))

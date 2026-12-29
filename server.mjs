@@ -1,10 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { watch } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { handleDocumentsApi } from "./dev-preview/documents.mjs";
+import { editableDocuments, handleDocumentsApi } from "./dev-preview/documents.mjs";
+import { handlePreviewApi } from "./dev-preview/preview-api.mjs";
 import { describeSources } from "./dev-preview/sources.mjs";
 
 const theme = createRequire(import.meta.url);
@@ -15,8 +18,15 @@ export async function startPreview({
   documents,
   watchDirectories,
   renderOutput,
+  renderPreview,
+  themes = [],
+  theme: initialTheme,
   standalone = false,
+  dev = false,
 }) {
+  if (initialTheme !== undefined && !themes.some(({ id }) => id === initialTheme))
+    throw new Error(`Unknown theme ${initialTheme}.`);
+  let activeTheme = initialTheme ?? themes[0]?.id;
   const dashboardFiles = await Promise.all(
     [
       ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
@@ -28,6 +38,8 @@ export async function startPreview({
         "editor.js",
         "nav.css",
         "json-spans.mjs",
+        "live-reload.mjs",
+        "resume-schema.mjs",
       ].map((file) => [
         `${dashboardPrefix}/${file}`,
         file.endsWith(".css") ? "text/css" : "text/javascript",
@@ -46,22 +58,20 @@ export async function startPreview({
         theme.resolve(`@wintermuted/ui-theme/styles/${file}`),
       ]),
     ].map(
-      /** @returns {Promise<[string | URL, { type: string | URL, body: string | Buffer }]>} */ async ([
+      /** @returns {Promise<[string | URL, { type: string | URL, read: () => Promise<string | Buffer> }]>} */ async ([
         route,
         type,
         file,
       ]) => {
-        const body = await readFile(file);
-        return [
-          route,
-          {
-            type,
-            body:
-              standalone && type === "text/html"
-                ? body.toString().replace('<html lang="en">', '<html lang="en" data-standalone>')
-                : body,
-          },
-        ];
+        const read = async () => {
+          const body = await readFile(file);
+          return standalone && type === "text/html"
+            ? body.toString().replace('<html lang="en">', '<html lang="en" data-standalone>')
+            : body;
+        };
+        // Outside dev mode, read each file once at startup.
+        const body = dev ? undefined : await read();
+        return [route, { type, read: dev ? read : async () => body }];
       },
     ),
   );
@@ -83,11 +93,25 @@ export async function startPreview({
   let server;
   const watchers = [];
   const streams = new Set();
+  // In dev mode, pages reload when this changes, which happens when `node --watch` restarts us.
+  const instance = dev ? randomUUID() : undefined;
+  let changedAssets = new Set();
+  let assetTimer;
+
+  function assetChanged(file) {
+    changedAssets.add(file);
+    clearTimeout(assetTimer);
+    assetTimer = setTimeout(() => {
+      const event = `event: reload\ndata: ${JSON.stringify({ files: [...changedAssets] })}\n\n`;
+      changedAssets = new Set();
+      for (const stream of streams) stream.write(event);
+    }, 100);
+  }
 
   function statusEvent() {
     const freshness = (output) =>
       !output ? "unavailable" : output.revision === revision ? "current" : "previous";
-    return `data: ${JSON.stringify({ phase, failure, html: freshness(html), downloads: freshness(downloads), sources })}\n\n`;
+    return `data: ${JSON.stringify({ phase, failure, html: freshness(html), downloads: freshness(downloads), sources, theme: activeTheme, instance })}\n\n`;
   }
 
   function broadcast() {
@@ -127,11 +151,16 @@ export async function startPreview({
     }
     const file = dashboard.get(pathname);
     if (file) {
-      response.writeHead(200, {
-        "Content-Type": `${file.type}; charset=utf-8`,
-        "Cache-Control": "no-store",
-      });
-      response.end(file.body);
+      file
+        .read()
+        .then((body) => {
+          response.writeHead(200, {
+            "Content-Type": `${file.type}; charset=utf-8`,
+            "Cache-Control": "no-store",
+          });
+          response.end(body);
+        })
+        .catch(next);
       return;
     }
     const isHtml = /^\/(?:long|short)-form\.html$/.test(pathname);
@@ -172,7 +201,7 @@ export async function startPreview({
       const generation = `${current}-${format}`;
       const directory = path.join(preview, generation);
       try {
-        await renderOutput({ format, directory });
+        await renderOutput({ format, directory, theme: activeTheme });
         if (current !== revision || closing) return;
 
         const previousHtml = html;
@@ -230,6 +259,7 @@ export async function startPreview({
     if (closing) return;
     closing = true;
     clearTimeout(timer);
+    clearTimeout(assetTimer);
     for (const watcher of watchers) watcher.close();
     for (const stream of streams) stream.end();
     await Promise.all([running, server?.close()]);
@@ -257,6 +287,23 @@ export async function startPreview({
                 .then((handled) => handled || next())
                 .catch(next);
             });
+            vite.middlewares.use((request, response, next) => {
+              handlePreviewApi(dashboardPrefix, request, response, {
+                themes: themes.map(({ id, label }) => ({ id, label })),
+                documentIds: Object.keys(documents ?? editableDocuments),
+                getTheme: () => activeTheme,
+                setTheme(theme) {
+                  if (theme === activeTheme) return;
+                  activeTheme = theme;
+                  scheduleRender();
+                },
+                render: renderPreview
+                  ? (data, theme) => renderPreview({ documents: data, theme })
+                  : undefined,
+              })
+                .then((handled) => handled || next())
+                .catch(next);
+            });
             vite.middlewares.use(servePreview);
           },
         },
@@ -275,6 +322,16 @@ export async function startPreview({
         server.config.logger.error(`Could not watch ${directory}: ${error.message}`);
         process.exitCode = 1;
         close().catch(console.error);
+      });
+      watchers.push(watcher);
+    }
+    if (dev) {
+      const assets = fileURLToPath(new URL("./dev-preview/", import.meta.url));
+      const watcher = watch(assets, (_event, file) => {
+        if (file && !file.endsWith(".test.mjs")) assetChanged(file.replaceAll("\\", "/"));
+      });
+      watcher.on("error", (error) => {
+        server.config.logger.error(`Could not watch ${assets}: ${error.message}`);
       });
       watchers.push(watcher);
     }

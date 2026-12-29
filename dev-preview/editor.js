@@ -1,4 +1,14 @@
 import { indexJson } from "/__resume-preview/json-spans.mjs";
+import { liveReload } from "/__resume-preview/live-reload.mjs";
+import {
+  insertInOrder,
+  resumeItems,
+  resumeSections,
+  sectionIcon,
+} from "/__resume-preview/resume-schema.mjs";
+
+/** @type {{ retry(): void } | undefined} */
+let liveUpdates;
 
 const theme = matchMedia("(prefers-color-scheme: dark)");
 const applyTheme = () => {
@@ -33,9 +43,14 @@ const changesStorageKey = "resume-editor-changes";
 const changesPane = byId("changes-pane");
 const changesBody = byId("changes-body");
 const toggleChanges = byId("toggle-changes");
+const previewPane = byId("preview-pane");
+const togglePreview = byId("toggle-preview");
 let changesOpen = false;
+let previewOpen = false;
+// The side pane shows either the JSON ("open", kept from before the preview existed) or the preview.
+let storedPane = "closed";
 try {
-  changesOpen = localStorage.getItem(changesStorageKey) === "open";
+  storedPane = localStorage.getItem(changesStorageKey) ?? "closed";
 } catch {
   // Storage can be unavailable; the pane then simply starts closed.
 }
@@ -86,14 +101,25 @@ function element(tag, properties = {}, ...children) {
 
 function icon(name) {
   const paths = { up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", remove: "M6 6l12 12M18 6L6 18" };
+  return svgIcon([paths[name]]);
+}
+
+function svgIcon(paths, className) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", paths[name]);
-  svg.append(path);
+  if (className) svg.setAttribute("class", className);
+  for (const d of paths) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
   return svg;
 }
+
+// The schema's sections have their own icons, on the resume only.
+const sectionIconFor = (key) =>
+  svgIcon(active === "resume" ? sectionIcon(key) : sectionIcon(""), "section-icon");
 
 function announce(message) {
   const announcer = byId("announcer");
@@ -331,9 +357,13 @@ function templateObject(objects) {
   for (const key of new Set(objects.flatMap((object) => Object.keys(object)))) {
     const values = objects.map((object) => object[key]).filter((value) => value !== undefined);
     const first = values[0];
-    if (Array.isArray(first)) result[key] = [];
-    else if (isObject(first)) result[key] = templateObject(values.filter(isObject));
-    else if (typeof first === "number") result[key] = first;
+    if (Array.isArray(first)) {
+      result[key] = [];
+      blanks.add(key);
+    } else if (isObject(first)) {
+      result[key] = templateObject(values.filter(isObject));
+      blanks.add(key);
+    } else if (typeof first === "number") result[key] = first;
     else if (typeof first === "boolean") result[key] = false;
     else {
       result[key] = "";
@@ -348,6 +378,7 @@ function newItem(list, key) {
   const doc = docs.get(active);
   let samples = list.length ? list : collectSamples(doc.data, key);
   if (!samples.length) samples = doc.shapes?.get(key) ?? [];
+  if (!samples.length && active === "resume" && resumeItems[key]) samples = [resumeItems[key]];
   const objects = samples.filter(isObject);
   if (objects.length) return templateObject(objects);
   return samples.some((sample) => typeof sample === "number") ? 0 : "";
@@ -616,10 +647,63 @@ function renderActive({ keepScroll = false } = {}) {
   );
   tools.children[0].addEventListener("click", () => setAllSections(true));
   tools.children[1].addEventListener("click", () => setAllSections(false));
-  form.replaceChildren(tools, ...sections);
+  form.replaceChildren(tools, ...sections, ...addSectionTools(doc));
   building = false;
   renderNav(doc);
   if (keepScroll) window.scrollTo(0, scroll);
+}
+
+// Offers the JSON Resume sections the resume doesn't have yet.
+function addSectionTools(doc) {
+  if (active !== "resume" || !isObject(doc.data)) return [];
+  const missing = resumeSections.filter(({ key }) => !Object.hasOwn(doc.data, key));
+  if (!missing.length) return [];
+  const headingId = nextId("add-section");
+  const buttons = missing.map(({ key, value }) => {
+    const button = element(
+      "button",
+      { type: "button", className: "wm-btn wm-btn-secondary add-section-btn" },
+      sectionIconFor(key),
+      element("span", { textContent: humanize(key) }),
+    );
+    button.setAttribute("aria-label", `Add ${humanize(key)} section`);
+    button.addEventListener("click", () => addSection(doc, key, value()));
+    return button;
+  });
+  const group = element(
+    "div",
+    { className: "add-sections", role: "group" },
+    element("p", { className: "group-label", id: headingId, textContent: "Add a section" }),
+    element("div", { className: "add-section-list" }, ...buttons),
+  );
+  group.setAttribute("aria-labelledby", headingId);
+  return [group];
+}
+
+function addSection(doc, key, value) {
+  const section = Array.isArray(value)
+    ? value.map((item) => {
+        const entry = isObject(item) ? templateObject([item]) : item;
+        if (isObject(entry)) expanded.add(entry);
+        return entry;
+      })
+    : isObject(value)
+      ? templateObject([value])
+      : value;
+  insertInOrder(doc.data, key, section);
+  // An added section that's never filled in isn't saved.
+  const blanks = templated.get(doc.data) ?? new Set();
+  blanks.add(key);
+  templated.set(doc.data, blanks);
+  collapsedSections[active].delete(key);
+  markDirty();
+  renderActive({ keepScroll: true });
+  const added = byId(sectionIdFor(key));
+  added?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+  added
+    ?.querySelector(".section-body input, .section-body textarea")
+    ?.focus({ preventScroll: true });
+  announce(`Added the ${humanize(key)} section.`);
 }
 
 function persistCollapsed() {
@@ -672,7 +756,12 @@ function renderNav(doc) {
   nav.replaceChildren();
   if (!doc || doc.error) return;
   for (const [key, value] of Object.entries(doc.data)) {
-    const link = element("a", { href: `#${sectionIdFor(key)}`, textContent: humanize(key) });
+    const link = element(
+      "a",
+      { href: `#${sectionIdFor(key)}` },
+      sectionIconFor(key),
+      element("span", { textContent: humanize(key) }),
+    );
     link.dataset.section = String(key);
     navLinks.set(String(key), link);
     const item = element("li", {}, link);
@@ -763,6 +852,7 @@ function updateChrome() {
     byId("conflict").dataset.doc = conflicted[0];
   }
   scheduleChanges();
+  liveUpdates?.retry();
 }
 
 function markDirty() {
@@ -813,6 +903,12 @@ async function loadDocument(id) {
   updateChrome();
 }
 
+// Empty fields, lists and groups that came from a template, and were never filled in, aren't saved.
+const isBlank = (value) =>
+  (typeof value === "string" && !value.trim()) ||
+  (Array.isArray(value) && !value.length) ||
+  (isObject(value) && !Object.keys(value).length);
+
 function prune(value, stats) {
   if (Array.isArray(value)) {
     for (let index = value.length - 1; index >= 0; index--) {
@@ -828,10 +924,11 @@ function prune(value, stats) {
   } else if (isObject(value)) {
     const blanks = templated.get(value);
     for (const [key, child] of Object.entries(value)) {
-      if (blanks?.has(key) && typeof child === "string" && !child.trim()) {
+      prune(child, stats);
+      if (blanks?.has(key) && isBlank(child)) {
         delete value[key];
         stats.removed++;
-      } else prune(child, stats);
+      }
     }
   }
 }
@@ -850,14 +947,15 @@ function prunedCopy(value) {
     const blanks = templated.get(value);
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key, child]) => !(blanks?.has(key) && typeof child === "string" && !child.trim()))
-        .map(([key, child]) => [key, prunedCopy(child)]),
+        .map(([key, child]) => [key, prunedCopy(child)])
+        .filter(([key, child]) => !(blanks?.has(key) && isBlank(child))),
     );
   }
   return value;
 }
 
 function scheduleChanges({ immediate = false } = {}) {
+  schedulePreview({ immediate });
   clearTimeout(changesTimer);
   changesRevision++;
   if (!changesOpen) return;
@@ -1216,17 +1314,362 @@ function setChangesView(view) {
   if (shown) showChanges(shown.result);
 }
 
-function setChangesOpen(open) {
-  changesOpen = open;
+function storePane() {
   try {
-    localStorage.setItem(changesStorageKey, open ? "open" : "closed");
+    localStorage.setItem(
+      changesStorageKey,
+      changesOpen && previewOpen
+        ? "both"
+        : changesOpen
+          ? "open"
+          : previewOpen
+            ? "preview"
+            : "closed",
+    );
   } catch {
     // Not persisting the choice is fine.
   }
+  const root = document.documentElement;
+  root.toggleAttribute("data-changes", changesOpen || previewOpen);
+  root.toggleAttribute("data-json-open", changesOpen);
+  root.toggleAttribute("data-preview-open", previewOpen);
+  for (const pane of panes) if (pane.open()) applyPaneWidth(pane, pane.width);
+}
+
+// The JSON and Preview panes sit side by side only when there's room for both next to the form.
+const roomForBoth = matchMedia("(min-width: 90rem)");
+const editorLayout = byId("editor-panel");
+const minPaneWidth = 320;
+const minFormWidth = 320;
+const panes = [
+  {
+    id: "json",
+    element: changesPane,
+    splitter: byId("json-splitter"),
+    key: "resume-editor-json-width",
+    open: () => changesOpen,
+  },
+  {
+    id: "preview",
+    element: previewPane,
+    splitter: byId("preview-splitter"),
+    key: "resume-editor-preview-width",
+    open: () => previewOpen,
+  },
+];
+for (const pane of panes) pane.width = Number(readStored(pane.key)) || 0;
+
+function readStored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function columnGap() {
+  return parseFloat(getComputedStyle(editorLayout).columnGap) || 0;
+}
+
+function maxPaneWidth(pane) {
+  const layout = editorLayout.getBoundingClientRect();
+  const nav = editorLayout.querySelector(".section-nav")?.getBoundingClientRect().width ?? 0;
+  const others = panes
+    .filter((other) => other !== pane && other.open())
+    .reduce((sum, other) => sum + other.element.getBoundingClientRect().width + columnGap(), 0);
+  return Math.max(minPaneWidth, layout.width - nav - columnGap() * 2 - minFormWidth - others);
+}
+
+// A width of 0 means the default split.
+function applyPaneWidth(pane, width, { store = false } = {}) {
+  pane.width = width ? Math.round(Math.min(Math.max(width, minPaneWidth), maxPaneWidth(pane))) : 0;
+  const property = `--${pane.id}-width`;
+  if (pane.width) editorLayout.style.setProperty(property, `${pane.width}px`);
+  else editorLayout.style.removeProperty(property);
+  pane.splitter.setAttribute(
+    "aria-valuenow",
+    String(Math.round(pane.element.getBoundingClientRect().width || pane.width)),
+  );
+  pane.splitter.setAttribute("aria-valuemin", String(minPaneWidth));
+  pane.splitter.setAttribute("aria-valuemax", String(Math.round(maxPaneWidth(pane))));
+  if (!store) return;
+  try {
+    if (pane.width) localStorage.setItem(pane.key, String(pane.width));
+    else localStorage.removeItem(pane.key);
+  } catch {
+    // Not persisting the width is fine.
+  }
+}
+
+// Fixes the other open panes at their current size, so only the form gives up or takes space.
+function pinOtherPanes(pane) {
+  for (const other of panes) {
+    if (other !== pane && other.open() && !other.width)
+      applyPaneWidth(other, other.element.getBoundingClientRect().width);
+  }
+}
+
+for (const pane of panes) {
+  const { splitter } = pane;
+  const currentWidth = () => pane.width || pane.element.getBoundingClientRect().width;
+  splitter.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    splitter.setPointerCapture(event.pointerId);
+    splitter.focus();
+    pinOtherPanes(pane);
+    document.documentElement.toggleAttribute("data-resizing", true);
+    splitter.toggleAttribute("data-active", true);
+    const right = pane.element.getBoundingClientRect().right;
+    const move = (moveEvent) => applyPaneWidth(pane, right - moveEvent.clientX - columnGap() / 2);
+    const end = () => {
+      document.documentElement.toggleAttribute("data-resizing", false);
+      splitter.toggleAttribute("data-active", false);
+      splitter.removeEventListener("pointermove", move);
+      splitter.removeEventListener("pointerup", end);
+      splitter.removeEventListener("pointercancel", end);
+      for (const each of panes) if (each.open()) applyPaneWidth(each, each.width, { store: true });
+    };
+    splitter.addEventListener("pointermove", move);
+    splitter.addEventListener("pointerup", end);
+    splitter.addEventListener("pointercancel", end);
+  });
+  splitter.addEventListener("dblclick", () => applyPaneWidth(pane, 0, { store: true }));
+  splitter.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 64 : 16;
+    const keys = {
+      ArrowLeft: () => currentWidth() + step,
+      ArrowRight: () => currentWidth() - step,
+      Home: () => maxPaneWidth(pane),
+      End: () => minPaneWidth,
+    };
+    if (!keys[event.key]) return;
+    event.preventDefault();
+    pinOtherPanes(pane);
+    applyPaneWidth(pane, keys[event.key](), { store: true });
+  });
+}
+window.addEventListener("resize", () => {
+  for (const pane of panes) if (pane.open() && pane.width) applyPaneWidth(pane, pane.width);
+});
+roomForBoth.addEventListener("change", () => {
+  if (!roomForBoth.matches && changesOpen && previewOpen) setChangesOpen(false);
+});
+
+function setChangesOpen(open) {
+  changesOpen = open;
+  if (open && previewOpen && !roomForBoth.matches) setPreviewOpen(false);
   changesPane.hidden = !open;
-  document.documentElement.toggleAttribute("data-changes", open);
   toggleChanges.setAttribute("aria-pressed", String(open));
+  storePane();
   scheduleChanges({ immediate: true });
+}
+
+const previewFrames = byId("preview-frames");
+const themeSelect = byId("theme-select");
+let previewInfo = { themes: [], theme: undefined, live: false };
+let previewTimer;
+let previewRevision = 0;
+let previewScroll = 0;
+let previewLoad = 0;
+const frames = [0, 1].map(() => {
+  const frame = element("iframe", { title: "Resume preview" });
+  // Scripts run in an opaque origin, so theme code can't call the editor's documents API.
+  frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+  frame.dataset.standby = "";
+  previewFrames.append(frame);
+  return frame;
+});
+let shownFrame = frames[1];
+
+// Opens links in a new tab, restores the scroll position across re-renders, and tells the editor
+// when the page has loaded, so the editor knows the load event came from this render.
+// Sandboxed frames can't use Web Storage, so the shim gives themes an in-memory stand-in that the
+// editor keeps across re-renders, and never writes to the editor's own storage.
+let previewStorage = {};
+const maxPreviewStorage = 64 * 1024;
+
+function withPreviewShim(html, scroll, load) {
+  const seed = JSON.stringify(previewStorage).replace(/</g, "\\u003c");
+  const shim =
+    '<base target="_blank"><script>(() => {' +
+    'const post = () => parent.postMessage({ resumePreviewScroll: scrollY }, "*");' +
+    `const data = ${seed};` +
+    'const save = () => parent.postMessage({ resumePreviewStorage: data }, "*");' +
+    "const storage = {" +
+    "get length() { return Object.keys(data).length; }," +
+    "key: (i) => Object.keys(data)[i] ?? null," +
+    "getItem: (k) => (Object.hasOwn(data, k) ? data[k] : null)," +
+    "setItem: (k, v) => { data[k] = String(v); save(); }," +
+    "removeItem: (k) => { delete data[k]; save(); }," +
+    "clear: () => { for (const k in data) delete data[k]; save(); } };" +
+    'for (const name of ["localStorage", "sessionStorage"]) {' +
+    "try { Object.defineProperty(window, name, { value: storage, configurable: true }); } catch {} }" +
+    `const target = ${Math.round(scroll)};` +
+    'addEventListener("DOMContentLoaded", () => {' +
+    "scrollTo(0, target);" +
+    `parent.postMessage({ resumePreviewLoaded: ${load} }, "*");` +
+    "post(); });" +
+    // Images and fonts can still change the page height after the swap.
+    'addEventListener("load", () => { if (scrollY < target) scrollTo(0, target); });' +
+    'addEventListener("scroll", post, { passive: true });' +
+    "})();</script>";
+  const page = deferRemoteStyles(html);
+  const anchor = page.match(/<head[^>]*>/i) ?? page.match(/<html[^>]*>/i);
+  if (!anchor) return shim + page;
+  const at = anchor.index + anchor[0].length;
+  return page.slice(0, at) + shim + page.slice(at);
+}
+
+// A theme's remote stylesheets, such as web fonts, would otherwise block the preview from showing
+// anything until they load, which can take minutes when the network stalls.
+function deferRemoteStyles(html) {
+  return html.replace(/<link\b[^>]*>/gi, (tag) =>
+    /\brel\s*=\s*["']?stylesheet\b/i.test(tag) &&
+    /\bhref\s*=\s*["']?(?:https?:)?\/\//i.test(tag) &&
+    !/\b(?:media|onload)\s*=/i.test(tag)
+      ? tag.replace(/\s*\/?>$/, ` media="print" onload="this.media='all'">`)
+      : tag,
+  );
+}
+
+// Renders into the hidden frame, and swaps it in once the render has loaded, so updates don't flash.
+// A page whose scripts wait on a slow resource is swapped in anyway after a moment.
+let pendingFrame;
+function showPreview(html) {
+  const load = ++previewLoad;
+  pendingFrame = frames.find((frame) => frame !== shownFrame);
+  pendingFrame.srcdoc = withPreviewShim(html, previewScroll, load);
+  const frame = pendingFrame;
+  setTimeout(() => previewLoaded(frame, load), 1500);
+}
+
+function previewLoaded(frame, load) {
+  if (frame !== pendingFrame || load !== previewLoad) return;
+  pendingFrame = undefined;
+  frame.removeAttribute("data-standby");
+  shownFrame.dataset.standby = "";
+  shownFrame = frame;
+}
+
+function previewMessage(hint, state = "", tone) {
+  byId("preview-hint").textContent = hint;
+  byId("preview-hint").dataset.tone = tone ?? "";
+  byId("preview-state").textContent = state;
+}
+
+function schedulePreview({ immediate = false } = {}) {
+  clearTimeout(previewTimer);
+  previewRevision++;
+  if (!previewOpen || !previewInfo.live) return;
+  previewTimer = setTimeout(loadLivePreview, immediate ? 0 : 300);
+}
+
+async function loadLivePreview() {
+  const revision = previewRevision;
+  const loaded = Object.keys(files).filter((id) => docs.get(id) && !docs.get(id).error);
+  if (!loaded.length) {
+    previewMessage("The resume could not be loaded, so there is nothing to preview.", "", "error");
+    return;
+  }
+  try {
+    const response = await fetch("/__resume-preview/api/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        documents: Object.fromEntries(loaded.map((id) => [id, prunedCopy(docs.get(id).data)])),
+      }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    if (revision !== previewRevision) return;
+    showPreview(body.html);
+    previewMessage(
+      "Shows your edits as you type, before you save. Links open in a new tab.",
+      dirtyDocs().length ? "Unsaved edits" : "Saved",
+    );
+  } catch (error) {
+    if (revision === previewRevision)
+      previewMessage(`Could not render the preview: ${error.message}`, "Out of date", "error");
+  }
+}
+
+// Used when the integration can't render unsaved edits: shows the last build of the saved files.
+async function loadSavedPreview() {
+  if (!previewOpen || previewInfo.live) return;
+  const load = previewLoad;
+  try {
+    const response = await fetch("/long-form.html", { cache: "no-store" });
+    if (!response.ok) throw new Error("No build is available yet.");
+    const html = (await response.text()).replace(
+      /<script\b[^>]*\bsrc="\/@vite\/client"[^>]*>\s*<\/script>/g,
+      "",
+    );
+    if (load !== previewLoad || !previewOpen) return;
+    showPreview(html);
+    previewMessage("Shows the last build of the saved files. Save to update it.", "Saved version");
+  } catch (error) {
+    previewMessage(error.message, "", "error");
+  }
+}
+
+function setPreviewOpen(open) {
+  previewOpen = open;
+  if (open && changesOpen && !roomForBoth.matches) setChangesOpen(false);
+  previewPane.hidden = !open;
+  togglePreview.setAttribute("aria-pressed", String(open));
+  storePane();
+  if (!open) return;
+  if (previewInfo.live) schedulePreview({ immediate: true });
+  else loadSavedPreview();
+}
+
+function showThemes() {
+  byId("theme-picker").hidden = previewInfo.themes.length < 2;
+  themeSelect.replaceChildren(
+    ...previewInfo.themes.map(({ id, label }) => element("option", { value: id }, label)),
+  );
+  if (previewInfo.theme) themeSelect.value = previewInfo.theme;
+}
+
+async function loadPreviewInfo() {
+  try {
+    const response = await fetch("/__resume-preview/api/preview");
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    previewInfo = body;
+  } catch (error) {
+    previewMessage(`Could not load the preview settings: ${error.message}`, "", "error");
+  }
+  showThemes();
+}
+
+async function selectTheme(theme) {
+  const previous = previewInfo.theme;
+  themeSelect.disabled = true;
+  try {
+    const response = await fetch("/__resume-preview/api/preview/theme", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    themeChanged(body.theme);
+    announce(`Theme changed to ${themeSelect.selectedOptions[0]?.textContent ?? theme}.`);
+  } catch (error) {
+    themeSelect.value = previous;
+    setStatus(`Could not change the theme: ${error.message}`, "error");
+  } finally {
+    themeSelect.disabled = false;
+  }
+}
+
+function themeChanged(theme) {
+  if (!theme || theme === previewInfo.theme) return;
+  previewInfo.theme = theme;
+  themeSelect.value = theme;
+  schedulePreview({ immediate: true });
 }
 
 async function save() {
@@ -1323,6 +1766,29 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 byId("save").addEventListener("click", save);
 byId("discard").addEventListener("click", discard);
 toggleChanges.addEventListener("click", () => setChangesOpen(!changesOpen));
+togglePreview.addEventListener("click", () => setPreviewOpen(!previewOpen));
+themeSelect.addEventListener("change", () => selectTheme(themeSelect.value));
+window.addEventListener("message", (event) => {
+  const loaded = event.data?.resumePreviewLoaded;
+  if (typeof loaded === "number") {
+    const frame = frames.find((candidate) => candidate.contentWindow === event.source);
+    if (frame) previewLoaded(frame, loaded);
+    return;
+  }
+  const scroll = event.data?.resumePreviewScroll;
+  if (event.source === shownFrame.contentWindow && typeof scroll === "number")
+    previewScroll = scroll;
+  const stored = event.data?.resumePreviewStorage;
+  if (
+    stored &&
+    typeof stored === "object" &&
+    frames.some((candidate) => candidate.contentWindow === event.source)
+  ) {
+    const entries = Object.entries(stored).filter(([, value]) => typeof value === "string");
+    if (JSON.stringify(entries).length <= maxPreviewStorage)
+      previewStorage = Object.fromEntries(entries);
+  }
+});
 for (const button of document.querySelectorAll(".view-switch button")) {
   button.addEventListener("click", () => setChangesView(button.dataset.view));
 }
@@ -1427,24 +1893,40 @@ async function syncWithDisk(sources = []) {
 }
 
 const events = new EventSource("/__resume-preview/events");
+liveUpdates = liveReload(events, {
+  canReload: () => !saving && !dirtyDocs().length,
+  onBlocked: () =>
+    setStatus("The editor was updated. Save or discard your changes to load the new version."),
+});
+let lastPhase;
 events.addEventListener("message", (event) => {
   const state = JSON.parse(event.data);
   updateBuild(state);
   syncWithDisk(state.sources);
+  themeChanged(state.theme);
+  const htmlReady = state.phase === "downloads" || state.phase === "ready";
+  if (htmlReady && lastPhase !== state.phase && lastPhase !== "downloads") loadSavedPreview();
+  if (!previewInfo.live && previewOpen && !htmlReady)
+    byId("preview-state").textContent = buildLabels[state.phase];
+  lastPhase = state.phase;
 });
 events.addEventListener("error", () => {
   byId("build-status").textContent = "Disconnected";
   byId("build-status").dataset.phase = "failed";
 });
 
-await Promise.all(Object.keys(files).map(loadDocument));
+await Promise.all([...Object.keys(files).map(loadDocument), loadPreviewInfo()]);
 renderActive();
 setChangesView(changesView);
 const hashSection = location.hash ? document.getElementById(location.hash.slice(1)) : null;
 if (hashSection?.classList.contains("data-section")) setSectionCollapsed(hashSection, false);
 const hashed = hashSection ? anchors.get(hashSection) : undefined;
 if (hashed) followAnchor(hashed);
-setChangesOpen(changesOpen);
+if (storedPane === "both" && roomForBoth.matches) {
+  setChangesOpen(true);
+  setPreviewOpen(true);
+} else if (storedPane === "preview" || storedPane === "both") setPreviewOpen(true);
+else setChangesOpen(storedPane === "open");
 const failed = [...docs].filter(([, doc]) => doc.error).map(([id]) => files[id]);
 setStatus(
   failed.length ? `Could not load ${failed.join(" and ")}.` : "All changes saved.",

@@ -14,16 +14,51 @@ npx --package github:wintermuted/jsonresume-preview jsonresume-preview ./resume.
 
 Or clone the repository, run `npm ci`, and try the fictional example with
 `node cli.mjs example.json`. Open the URL printed in the terminal, then select
-**Edit data**. Saving regenerates the HTML using the bundled Pico theme.
-Stop the server with Ctrl+C.
+**Edit data**. Stop the server with Ctrl+C.
+
+The editor shows the sections already in your resume. To add another section
+from the [JSON Resume schema](https://jsonresume.org/schema), such as Education,
+Skills or Projects, select it under **Add a section** at the end of the form. It's
+added in the schema's order with the schema's fields. Fields you leave empty
+aren't saved, so an added section you don't fill in isn't written to the file.
+
+Select **Preview** (the eye icon) to show the rendered resume next to the form,
+or **JSON** (the braces icon) to see what Save will write. The other icons are
+**Discard changes** and **Save**; hover over any icon for its name. The preview updates as
+you type, before you save, and keeps its scroll position. Pick a theme from the
+**Theme** list in the pane to switch the preview and the dashboard's HTML to it.
+Saving writes only the JSON file; the theme isn't saved anywhere.
+
+The Pico, Even and Wintermuted themes are bundled. Any other `jsonresume-theme-*`
+package installed next to your resume, in its folder or a parent folder's
+`node_modules`, is listed too. Start with a theme other than Pico with
+`--theme`:
+
+```sh
+npx --package github:wintermuted/jsonresume-preview jsonresume-preview --theme wintermuted ./resume.json
+```
+
+On wide screens, the editor and the open panes span the full window. On screens
+at least 1440 px wide, the JSON and Preview panes can be open side by side next
+to the form; on narrower screens, opening one closes the other. Drag the grip on
+the divider in front of a pane to resize it, or focus it and use the arrow keys.
+Double-click a divider to reset that pane's width. Widths are remembered in this
+browser.
+
+Themes are code that runs on your machine. Install only themes you trust. The
+preview runs their HTML in a sandboxed frame that can't read or save your files.
 
 ## Develop
 
 In the GitHub Copilot app, review and trust `.github/github-app.yml` to enable
 the repository scripts. **Install dependencies** runs when a session is created.
 In an existing session, run it manually if dependencies are missing. **Run resume
-preview** opens the fictional example in the integrated browser; saving edits
-changes `example.json` in your worktree. **Run tests** runs the test suite.
+preview** runs `npm run dev`, which opens the fictional example in the integrated
+browser; saving edits changes `example.json` in your worktree. It hot-reloads:
+style changes in `dev-preview/` apply in place, other editor and dashboard changes
+reload the page, and changes to the server or themes restart it. The editor waits
+to reload until you save or discard unsaved edits. **Run tests** runs the test
+suite.
 
 Run `npm test` for the editor and source tests. CI also runs `npm run lint`,
 `npm run format:check`, `npm run typecheck` and `npm run build` (a dry-run
@@ -44,3 +79,14 @@ The package also exports `startPreview` for integrations such as
 dashboard uses a caller-provided renderer and watches the caller's resume
 sources. The standalone CLI needs only a JSON Resume file and does not
 require PDF or Word tooling.
+
+`startPreview` takes three optional settings for the editor's Preview pane:
+
+- `renderPreview({ documents, theme })` returns HTML for unsaved edits.
+  `documents` maps each document id, such as `resume`, to its data. Without
+  it, the pane shows the last build of the saved files and reloads after each
+  rebuild.
+- `themes` is a list of `{ id, label }` to offer in the pane, and `theme` is the
+  id to start with. Switching themes rebuilds the output, and `renderOutput`
+  receives the active `theme`. The picker is hidden when there are fewer than
+  two themes.

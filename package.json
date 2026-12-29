@@ -21,13 +21,16 @@
     "format:check": "oxfmt --check .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test dev-preview/*.test.mjs",
+    "dev": "node --watch cli.mjs --dev example.json",
     "build": "npm pack --dry-run",
     "lockfile:normalize": "node scripts/lockfile-registry.mjs",
     "lockfile:check": "node scripts/lockfile-registry.mjs --check"
   },
   "dependencies": {
     "@wintermuted/ui-theme": "2.4.0",
+    "jsonresume-theme-even": "^0.27.0",
     "jsonresume-theme-pico": "^0.0.2",
+    "jsonresume-theme-wintermuted": "^0.1.11",
     "vite": "^8.4.4"
   },
   "devDependencies": {
@@ -40,6 +43,7 @@
     "node": ">=24"
   },
   "allowScripts": {
+    "core-js": false,
     "esbuild": true,
     "fsevents": false
   }

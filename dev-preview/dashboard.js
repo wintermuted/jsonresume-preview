@@ -1,3 +1,5 @@
+import { liveReload } from "/__resume-preview/live-reload.mjs";
+
 const theme = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
   document.documentElement.dataset.theme = theme.matches ? "dark" : "default";
@@ -67,6 +69,7 @@ function update({ phase, failure, html, downloads }) {
 
 const connectionStatus = byId("connection-status");
 const events = new EventSource("/__resume-preview/events");
+liveReload(events);
 events.addEventListener("open", () => {
   connectionStatus.textContent = "";
 });

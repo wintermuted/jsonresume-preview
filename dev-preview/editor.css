@@ -119,7 +119,30 @@ fieldset {
 }
 .bar-actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
+}
+.bar-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+.bar-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bar-divider {
+  align-self: stretch;
+  width: 1px;
+  margin-inline: 0.25rem;
+  background: var(--wm-color-border);
 }
 
 .wm-badge[data-phase="ready"] {
@@ -227,6 +250,46 @@ fieldset {
   background: var(--wm-color-surface-solid);
   border: 1px solid var(--wm-color-border);
   border-radius: var(--wm-radius-md);
+}
+.add-sections {
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--wm-color-border);
+  border-radius: var(--wm-radius-md);
+}
+.add-section-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.add-section-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.1rem;
+  padding: 0.3rem 0.75rem;
+}
+.section-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.section-nav .wm-side-nav > li > a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.section-nav .wm-side-nav > li > a .section-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  opacity: 0.8;
+}
+.section-nav .nav-items a {
+  padding-inline-start: 2.55rem;
 }
 .data-section.is-collapsed {
   padding-block: 0.6rem;
@@ -516,7 +579,7 @@ fieldset {
 }
 
 /* Changes pane: a split pane beside the form on wide screens, a bottom sheet on narrow ones */
-#toggle-changes[aria-pressed="true"] {
+:is(#toggle-changes, #toggle-preview)[aria-pressed="true"] {
   color: var(--wm-color-accent);
   background: var(--wm-color-accent-soft);
   border-color: var(--wm-color-accent-border);
@@ -530,6 +593,48 @@ fieldset {
   border: 1px solid var(--wm-color-border);
   border-radius: var(--wm-radius-md);
   overflow: hidden;
+}
+.theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--wm-color-text-secondary);
+}
+.theme-picker select {
+  padding: 0.2rem 0.4rem;
+  font: inherit;
+  color: var(--wm-color-text);
+  background: var(--wm-color-surface-solid);
+  border: 1px solid var(--wm-color-border);
+  border-radius: var(--wm-radius-xs);
+}
+.preview-pane .changes-stat {
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.preview-pane .changes-hint[data-tone="error"] {
+  color: var(--wm-color-danger);
+}
+.preview-frames {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #fff;
+  border-block-start: 1px solid var(--wm-color-border);
+}
+.preview-frames iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.preview-frames iframe[data-standby] {
+  visibility: hidden;
 }
 .changes-head {
   display: flex;
@@ -701,16 +806,100 @@ fieldset {
   --hover-bar: color-mix(in srgb, var(--wm-color-accent) 45%, transparent);
 }
 
+.pane-splitter {
+  display: none;
+}
+
+/* With side panes open, the layout spans the whole window and each pane is resizable */
 @media (min-width: 72rem) {
   :root[data-changes] .editor-layout {
-    grid-template-columns: var(--nav-width) minmax(0, 1.1fr) minmax(0, 1fr);
-    width: min(100% - 3rem, 110rem);
+    grid-template-columns:
+      var(--nav-width) minmax(20rem, 1fr)
+      var(--json-width, var(--preview-width, minmax(0, 1fr)));
+    width: calc(100% - 3rem);
   }
-  .changes-pane {
+  :root[data-preview-open]:not([data-json-open]) .editor-layout {
+    grid-template-columns: var(--nav-width) minmax(20rem, 1fr) var(--preview-width, minmax(0, 1fr));
+  }
+  :root[data-json-open]:not([data-preview-open]) .editor-layout {
+    grid-template-columns: var(--nav-width) minmax(20rem, 1fr) var(--json-width, minmax(0, 1fr));
+  }
+  :root[data-json-open][data-preview-open] .editor-layout {
+    grid-template-columns:
+      var(--nav-width) minmax(20rem, 1fr) var(--json-width, minmax(0, 0.8fr))
+      var(--preview-width, minmax(0, 1fr));
+  }
+  .changes-pane,
+  .pane-splitter {
+    grid-column: 3;
+    grid-row: 1;
     position: sticky;
     top: calc(var(--bar-height) + 1.5rem);
     align-self: start;
     height: calc(100vh - var(--bar-height) - 3rem);
+  }
+  :root[data-json-open][data-preview-open] :is(.preview-pane, .preview-splitter) {
+    grid-column: 4;
+  }
+  :root[data-json-open] .json-splitter,
+  :root[data-preview-open] .preview-splitter {
+    display: block;
+    z-index: 1;
+    justify-self: start;
+    width: 1rem;
+    margin-inline-start: -1.5rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  /* A hairline the full height of the pane, with a grip in the middle */
+  .pane-splitter::before {
+    content: "";
+    position: absolute;
+    inset: 0.75rem auto 0.75rem calc(50% - 0.5px);
+    width: 1px;
+    background: var(--wm-color-border);
+    transition: background-color 0.15s;
+  }
+  .pane-splitter::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 1.5rem);
+    left: calc(50% - 0.3rem);
+    width: 0.6rem;
+    height: 3rem;
+    border: 1px solid var(--wm-color-border);
+    border-radius: 999px;
+    background:
+      radial-gradient(circle, var(--wm-color-text-secondary) 1px, transparent 1.5px) center / 100%
+        0.45rem repeat-y,
+      var(--wm-color-surface-solid);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  .pane-splitter:is(:hover, :focus-visible)::before,
+  :root[data-resizing] .pane-splitter[data-active]::before {
+    width: 2px;
+    background: var(--wm-color-accent);
+  }
+  .pane-splitter:is(:hover, :focus-visible)::after,
+  :root[data-resizing] .pane-splitter[data-active]::after {
+    border-color: var(--wm-color-accent);
+    background:
+      radial-gradient(circle, var(--wm-color-accent) 1px, transparent 1.5px) center / 100% 0.45rem
+        repeat-y,
+      var(--wm-color-accent-soft);
+  }
+  .pane-splitter:focus-visible {
+    outline: none;
+  }
+  :root[data-resizing] {
+    cursor: col-resize;
+    user-select: none;
+  }
+  :root[data-resizing] .preview-frames {
+    pointer-events: none;
   }
 }
 @media (max-width: 71.99rem) {
@@ -741,17 +930,7 @@ fieldset {
   }
   .bar-actions {
     flex: 1 1 100%;
-  }
-  .bar-actions .wm-btn {
-    flex: 1;
-    min-height: 2.5rem;
-    padding: 0.4rem 0.6rem;
-    font-size: 0.78rem;
-    letter-spacing: 0.03em;
-    white-space: nowrap;
-  }
-  .bar-actions #toggle-changes {
-    flex: 0 0 auto;
+    justify-content: flex-end;
   }
   .editor-layout {
     grid-template-columns: minmax(0, 1fr);
