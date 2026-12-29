@@ -1231,21 +1231,46 @@ function storePane() {
   try {
     localStorage.setItem(
       changesStorageKey,
-      changesOpen ? "open" : previewOpen ? "preview" : "closed",
+      changesOpen && previewOpen
+        ? "both"
+        : changesOpen
+          ? "open"
+          : previewOpen
+            ? "preview"
+            : "closed",
     );
   } catch {
     // Not persisting the choice is fine.
   }
-  document.documentElement.toggleAttribute("data-changes", changesOpen || previewOpen);
-  if (changesOpen || previewOpen) applyPaneWidth(paneWidth);
+  const root = document.documentElement;
+  root.toggleAttribute("data-changes", changesOpen || previewOpen);
+  root.toggleAttribute("data-json-open", changesOpen);
+  root.toggleAttribute("data-preview-open", previewOpen);
+  for (const pane of panes) if (pane.open()) applyPaneWidth(pane, pane.width);
 }
 
-const paneWidthKey = "resume-editor-pane-width";
-const paneSplitter = byId("pane-splitter");
+// The JSON and Preview panes sit side by side only when there's room for both next to the form.
+const roomForBoth = matchMedia("(min-width: 90rem)");
 const editorLayout = byId("editor-panel");
 const minPaneWidth = 320;
 const minFormWidth = 320;
-let paneWidth = Number(readStored(paneWidthKey)) || 0;
+const panes = [
+  {
+    id: "json",
+    element: changesPane,
+    splitter: byId("json-splitter"),
+    key: "resume-editor-json-width",
+    open: () => changesOpen,
+  },
+  {
+    id: "preview",
+    element: previewPane,
+    splitter: byId("preview-splitter"),
+    key: "resume-editor-preview-width",
+    open: () => previewOpen,
+  },
+];
+for (const pane of panes) pane.width = Number(readStored(pane.key)) || 0;
 
 function readStored(key) {
   try {
@@ -1255,82 +1280,98 @@ function readStored(key) {
   }
 }
 
-function paneBounds() {
-  const layout = editorLayout.getBoundingClientRect();
-  const nav = editorLayout.querySelector(".section-nav")?.getBoundingClientRect().width ?? 0;
-  const gaps = parseFloat(getComputedStyle(editorLayout).columnGap) * 2 || 0;
-  return {
-    right: layout.right,
-    max: Math.max(minPaneWidth, layout.width - nav - gaps - minFormWidth),
-  };
+function columnGap() {
+  return parseFloat(getComputedStyle(editorLayout).columnGap) || 0;
 }
 
-// A stored width of 0 means the default split.
-function applyPaneWidth(width, { store = false } = {}) {
-  paneWidth = width ? Math.round(Math.min(Math.max(width, minPaneWidth), paneBounds().max)) : 0;
-  if (paneWidth) editorLayout.style.setProperty("--pane-width", `${paneWidth}px`);
-  else editorLayout.style.removeProperty("--pane-width");
-  const pane = previewOpen ? previewPane : changesPane;
-  paneSplitter.setAttribute(
+function maxPaneWidth(pane) {
+  const layout = editorLayout.getBoundingClientRect();
+  const nav = editorLayout.querySelector(".section-nav")?.getBoundingClientRect().width ?? 0;
+  const others = panes
+    .filter((other) => other !== pane && other.open())
+    .reduce((sum, other) => sum + other.element.getBoundingClientRect().width + columnGap(), 0);
+  return Math.max(minPaneWidth, layout.width - nav - columnGap() * 2 - minFormWidth - others);
+}
+
+// A width of 0 means the default split.
+function applyPaneWidth(pane, width, { store = false } = {}) {
+  pane.width = width ? Math.round(Math.min(Math.max(width, minPaneWidth), maxPaneWidth(pane))) : 0;
+  const property = `--${pane.id}-width`;
+  if (pane.width) editorLayout.style.setProperty(property, `${pane.width}px`);
+  else editorLayout.style.removeProperty(property);
+  pane.splitter.setAttribute(
     "aria-valuenow",
-    String(Math.round(pane.getBoundingClientRect().width || paneWidth)),
+    String(Math.round(pane.element.getBoundingClientRect().width || pane.width)),
   );
-  paneSplitter.setAttribute("aria-valuemin", String(minPaneWidth));
-  paneSplitter.setAttribute("aria-valuemax", String(Math.round(paneBounds().max)));
+  pane.splitter.setAttribute("aria-valuemin", String(minPaneWidth));
+  pane.splitter.setAttribute("aria-valuemax", String(Math.round(maxPaneWidth(pane))));
   if (!store) return;
   try {
-    if (paneWidth) localStorage.setItem(paneWidthKey, String(paneWidth));
-    else localStorage.removeItem(paneWidthKey);
+    if (pane.width) localStorage.setItem(pane.key, String(pane.width));
+    else localStorage.removeItem(pane.key);
   } catch {
     // Not persisting the width is fine.
   }
 }
 
-function currentPaneWidth() {
-  const pane = previewOpen ? previewPane : changesPane;
-  return paneWidth || pane.getBoundingClientRect().width;
+// Fixes the other open panes at their current size, so only the form gives up or takes space.
+function pinOtherPanes(pane) {
+  for (const other of panes) {
+    if (other !== pane && other.open() && !other.width)
+      applyPaneWidth(other, other.element.getBoundingClientRect().width);
+  }
 }
 
-paneSplitter.addEventListener("pointerdown", (event) => {
-  if (event.button !== 0) return;
-  event.preventDefault();
-  paneSplitter.setPointerCapture(event.pointerId);
-  paneSplitter.focus();
-  document.documentElement.toggleAttribute("data-resizing", true);
-  const { right } = paneBounds();
-  const gap = parseFloat(getComputedStyle(editorLayout).columnGap) || 0;
-  const move = (moveEvent) => applyPaneWidth(right - moveEvent.clientX - gap / 2);
-  const end = () => {
-    document.documentElement.toggleAttribute("data-resizing", false);
-    paneSplitter.removeEventListener("pointermove", move);
-    paneSplitter.removeEventListener("pointerup", end);
-    paneSplitter.removeEventListener("pointercancel", end);
-    applyPaneWidth(paneWidth, { store: true });
-  };
-  paneSplitter.addEventListener("pointermove", move);
-  paneSplitter.addEventListener("pointerup", end);
-  paneSplitter.addEventListener("pointercancel", end);
-});
-paneSplitter.addEventListener("dblclick", () => applyPaneWidth(0, { store: true }));
-paneSplitter.addEventListener("keydown", (event) => {
-  const step = event.shiftKey ? 64 : 16;
-  const keys = {
-    ArrowLeft: () => currentPaneWidth() + step,
-    ArrowRight: () => currentPaneWidth() - step,
-    Home: () => paneBounds().max,
-    End: () => minPaneWidth,
-  };
-  if (!keys[event.key]) return;
-  event.preventDefault();
-  applyPaneWidth(keys[event.key](), { store: true });
-});
+for (const pane of panes) {
+  const { splitter } = pane;
+  const currentWidth = () => pane.width || pane.element.getBoundingClientRect().width;
+  splitter.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    splitter.setPointerCapture(event.pointerId);
+    splitter.focus();
+    pinOtherPanes(pane);
+    document.documentElement.toggleAttribute("data-resizing", true);
+    splitter.toggleAttribute("data-active", true);
+    const right = pane.element.getBoundingClientRect().right;
+    const move = (moveEvent) => applyPaneWidth(pane, right - moveEvent.clientX - columnGap() / 2);
+    const end = () => {
+      document.documentElement.toggleAttribute("data-resizing", false);
+      splitter.toggleAttribute("data-active", false);
+      splitter.removeEventListener("pointermove", move);
+      splitter.removeEventListener("pointerup", end);
+      splitter.removeEventListener("pointercancel", end);
+      for (const each of panes) if (each.open()) applyPaneWidth(each, each.width, { store: true });
+    };
+    splitter.addEventListener("pointermove", move);
+    splitter.addEventListener("pointerup", end);
+    splitter.addEventListener("pointercancel", end);
+  });
+  splitter.addEventListener("dblclick", () => applyPaneWidth(pane, 0, { store: true }));
+  splitter.addEventListener("keydown", (event) => {
+    const step = event.shiftKey ? 64 : 16;
+    const keys = {
+      ArrowLeft: () => currentWidth() + step,
+      ArrowRight: () => currentWidth() - step,
+      Home: () => maxPaneWidth(pane),
+      End: () => minPaneWidth,
+    };
+    if (!keys[event.key]) return;
+    event.preventDefault();
+    pinOtherPanes(pane);
+    applyPaneWidth(pane, keys[event.key](), { store: true });
+  });
+}
 window.addEventListener("resize", () => {
-  if (paneWidth) applyPaneWidth(paneWidth);
+  for (const pane of panes) if (pane.open() && pane.width) applyPaneWidth(pane, pane.width);
+});
+roomForBoth.addEventListener("change", () => {
+  if (!roomForBoth.matches && changesOpen && previewOpen) setChangesOpen(false);
 });
 
 function setChangesOpen(open) {
   changesOpen = open;
-  if (open && previewOpen) setPreviewOpen(false);
+  if (open && previewOpen && !roomForBoth.matches) setPreviewOpen(false);
   changesPane.hidden = !open;
   toggleChanges.setAttribute("aria-pressed", String(open));
   storePane();
@@ -1468,7 +1509,7 @@ async function loadSavedPreview() {
 
 function setPreviewOpen(open) {
   previewOpen = open;
-  if (open && changesOpen) setChangesOpen(false);
+  if (open && changesOpen && !roomForBoth.matches) setChangesOpen(false);
   previewPane.hidden = !open;
   togglePreview.setAttribute("aria-pressed", String(open));
   storePane();
@@ -1775,7 +1816,10 @@ const hashSection = location.hash ? document.getElementById(location.hash.slice(
 if (hashSection?.classList.contains("data-section")) setSectionCollapsed(hashSection, false);
 const hashed = hashSection ? anchors.get(hashSection) : undefined;
 if (hashed) followAnchor(hashed);
-if (storedPane === "preview") setPreviewOpen(true);
+if (storedPane === "both" && roomForBoth.matches) {
+  setChangesOpen(true);
+  setPreviewOpen(true);
+} else if (storedPane === "preview" || storedPane === "both") setPreviewOpen(true);
 else setChangesOpen(storedPane === "open");
 const failed = [...docs].filter(([, doc]) => doc.error).map(([id]) => files[id]);
 setStatus(

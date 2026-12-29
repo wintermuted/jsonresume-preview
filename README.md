@@ -30,10 +30,12 @@ package installed next to your resume, in its folder or a parent folder's
 npx --package github:wintermuted/jsonresume-preview jsonresume-preview --theme wintermuted ./resume.json
 ```
 
-On wide screens, the editor and the open pane span the full window. Drag the
-divider between the form and the pane to resize it, or focus it and use the
-arrow keys. Double-click the divider to reset the split. The width is
-remembered in this browser.
+On wide screens, the editor and the open panes span the full window. On screens
+at least 1440 px wide, the JSON and Preview panes can be open side by side next
+to the form; on narrower screens, opening one closes the other. Drag the grip on
+the divider in front of a pane to resize it, or focus it and use the arrow keys.
+Double-click a divider to reset that pane's width. Widths are remembered in this
+browser.
 
 Themes are code that runs on your machine. Install only themes you trust. The
 preview runs their HTML in a sandboxed frame that can't read or save your files.

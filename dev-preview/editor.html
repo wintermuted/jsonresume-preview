@@ -102,11 +102,12 @@
         <p class="form-loading">Loading resume data...</p>
       </form>
       <div
-        id="pane-splitter"
-        class="pane-splitter"
+        id="json-splitter"
+        class="pane-splitter json-splitter"
         role="separator"
         aria-orientation="vertical"
-        aria-label="Resize side pane"
+        aria-label="Resize JSON pane"
+        aria-controls="changes-pane"
         tabindex="0"
         title="Drag to resize. Double-click to reset."
       ></div>
@@ -134,6 +135,16 @@
           <p class="changes-empty">Loading JSON...</p>
         </div>
       </aside>
+      <div
+        id="preview-splitter"
+        class="pane-splitter preview-splitter"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize Preview pane"
+        aria-controls="preview-pane"
+        tabindex="0"
+        title="Drag to resize. Double-click to reset."
+      ></div>
       <aside
         id="preview-pane"
         class="changes-pane preview-pane"

@@ -747,11 +747,24 @@ fieldset {
   display: none;
 }
 
-/* With a side pane open, the layout spans the whole window and the pane is resizable */
+/* With side panes open, the layout spans the whole window and each pane is resizable */
 @media (min-width: 72rem) {
   :root[data-changes] .editor-layout {
-    grid-template-columns: var(--nav-width) minmax(20rem, 1fr) var(--pane-width, minmax(0, 1fr));
+    grid-template-columns:
+      var(--nav-width) minmax(20rem, 1fr)
+      var(--json-width, var(--preview-width, minmax(0, 1fr)));
     width: calc(100% - 3rem);
+  }
+  :root[data-preview-open]:not([data-json-open]) .editor-layout {
+    grid-template-columns: var(--nav-width) minmax(20rem, 1fr) var(--preview-width, minmax(0, 1fr));
+  }
+  :root[data-json-open]:not([data-preview-open]) .editor-layout {
+    grid-template-columns: var(--nav-width) minmax(20rem, 1fr) var(--json-width, minmax(0, 1fr));
+  }
+  :root[data-json-open][data-preview-open] .editor-layout {
+    grid-template-columns:
+      var(--nav-width) minmax(20rem, 1fr) var(--json-width, minmax(0, 0.8fr))
+      var(--preview-width, minmax(0, 1fr));
   }
   .changes-pane,
   .pane-splitter {
@@ -762,7 +775,11 @@ fieldset {
     align-self: start;
     height: calc(100vh - var(--bar-height) - 3rem);
   }
-  :root[data-changes] .pane-splitter {
+  :root[data-json-open][data-preview-open] :is(.preview-pane, .preview-splitter) {
+    grid-column: 4;
+  }
+  :root[data-json-open] .json-splitter,
+  :root[data-preview-open] .preview-splitter {
     display: block;
     z-index: 1;
     justify-self: start;
@@ -771,18 +788,45 @@ fieldset {
     cursor: col-resize;
     touch-action: none;
   }
+  /* A hairline the full height of the pane, with a grip in the middle */
+  .pane-splitter::before {
+    content: "";
+    position: absolute;
+    inset: 0.75rem auto 0.75rem calc(50% - 0.5px);
+    width: 1px;
+    background: var(--wm-color-border);
+    transition: background-color 0.15s;
+  }
   .pane-splitter::after {
     content: "";
     position: absolute;
-    inset: 0 auto 0 calc(50% - 1px);
+    top: calc(50% - 1.5rem);
+    left: calc(50% - 0.3rem);
+    width: 0.6rem;
+    height: 3rem;
+    border: 1px solid var(--wm-color-border);
+    border-radius: 999px;
+    background:
+      radial-gradient(circle, var(--wm-color-text-secondary) 1px, transparent 1.5px) center / 100%
+        0.45rem repeat-y,
+      var(--wm-color-surface-solid);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+    transition:
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  .pane-splitter:is(:hover, :focus-visible)::before,
+  :root[data-resizing] .pane-splitter[data-active]::before {
     width: 2px;
-    border-radius: 1px;
-    background: transparent;
-    transition: background-color 0.15s;
+    background: var(--wm-color-accent);
   }
   .pane-splitter:is(:hover, :focus-visible)::after,
-  :root[data-resizing] .pane-splitter::after {
-    background: var(--wm-color-accent);
+  :root[data-resizing] .pane-splitter[data-active]::after {
+    border-color: var(--wm-color-accent);
+    background:
+      radial-gradient(circle, var(--wm-color-accent) 1px, transparent 1.5px) center / 100% 0.45rem
+        repeat-y,
+      var(--wm-color-accent-soft);
   }
   .pane-splitter:focus-visible {
     outline: none;
