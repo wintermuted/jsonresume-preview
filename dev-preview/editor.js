@@ -1418,24 +1418,43 @@ function withPreviewShim(html, scroll, load) {
     "clear: () => { for (const k in data) delete data[k]; save(); } };" +
     'for (const name of ["localStorage", "sessionStorage"]) {' +
     "try { Object.defineProperty(window, name, { value: storage, configurable: true }); } catch {} }" +
-    'addEventListener("load", () => {' +
-    `scrollTo(0, ${Math.round(scroll)});` +
+    `const target = ${Math.round(scroll)};` +
+    'addEventListener("DOMContentLoaded", () => {' +
+    "scrollTo(0, target);" +
     `parent.postMessage({ resumePreviewLoaded: ${load} }, "*");` +
     "post(); });" +
+    // Images and fonts can still change the page height after the swap.
+    'addEventListener("load", () => { if (scrollY < target) scrollTo(0, target); });' +
     'addEventListener("scroll", post, { passive: true });' +
     "})();</script>";
-  const anchor = html.match(/<head[^>]*>/i) ?? html.match(/<html[^>]*>/i);
-  if (!anchor) return shim + html;
+  const page = deferRemoteStyles(html);
+  const anchor = page.match(/<head[^>]*>/i) ?? page.match(/<html[^>]*>/i);
+  if (!anchor) return shim + page;
   const at = anchor.index + anchor[0].length;
-  return html.slice(0, at) + shim + html.slice(at);
+  return page.slice(0, at) + shim + page.slice(at);
+}
+
+// A theme's remote stylesheets, such as web fonts, would otherwise block the preview from showing
+// anything until they load, which can take minutes when the network stalls.
+function deferRemoteStyles(html) {
+  return html.replace(/<link\b[^>]*>/gi, (tag) =>
+    /\brel\s*=\s*["']?stylesheet\b/i.test(tag) &&
+    /\bhref\s*=\s*["']?(?:https?:)?\/\//i.test(tag) &&
+    !/\b(?:media|onload)\s*=/i.test(tag)
+      ? tag.replace(/\s*\/?>$/, ` media="print" onload="this.media='all'">`)
+      : tag,
+  );
 }
 
 // Renders into the hidden frame, and swaps it in once the render has loaded, so updates don't flash.
+// A page whose scripts wait on a slow resource is swapped in anyway after a moment.
 let pendingFrame;
 function showPreview(html) {
   const load = ++previewLoad;
   pendingFrame = frames.find((frame) => frame !== shownFrame);
   pendingFrame.srcdoc = withPreviewShim(html, previewScroll, load);
+  const frame = pendingFrame;
+  setTimeout(() => previewLoaded(frame, load), 1500);
 }
 
 function previewLoaded(frame, load) {
