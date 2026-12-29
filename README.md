@@ -16,6 +16,12 @@ Or clone the repository, run `npm ci`, and try the fictional example with
 `node cli.mjs example.json`. Open the URL printed in the terminal, then select
 **Edit data**. Stop the server with Ctrl+C.
 
+The editor shows the sections already in your resume. To add another section
+from the [JSON Resume schema](https://jsonresume.org/schema), such as Education,
+Skills or Projects, select it under **Add a section** at the end of the form. It's
+added in the schema's order with the schema's fields. Fields you leave empty
+aren't saved, so an added section you don't fill in isn't written to the file.
+
 Select **Preview** (the eye icon) to show the rendered resume next to the form,
 or **JSON** (the braces icon) to see what Save will write. The other icons are
 **Discard changes** and **Save**; hover over any icon for its name. The preview updates as

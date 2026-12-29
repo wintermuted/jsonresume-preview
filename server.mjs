@@ -39,6 +39,7 @@ export async function startPreview({
         "nav.css",
         "json-spans.mjs",
         "live-reload.mjs",
+        "resume-schema.mjs",
       ].map((file) => [
         `${dashboardPrefix}/${file}`,
         file.endsWith(".css") ? "text/css" : "text/javascript",

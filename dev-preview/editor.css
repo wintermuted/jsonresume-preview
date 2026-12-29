@@ -251,6 +251,25 @@ fieldset {
   border: 1px solid var(--wm-color-border);
   border-radius: var(--wm-radius-md);
 }
+.add-sections {
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--wm-color-border);
+  border-radius: var(--wm-radius-md);
+}
+.add-section-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.add-section-btn {
+  min-height: 2.1rem;
+  padding: 0.3rem 0.75rem;
+}
+.add-section-btn::before {
+  content: "+";
+  margin-inline-end: 0.35rem;
+  font-weight: 700;
+}
 .data-section.is-collapsed {
   padding-block: 0.6rem;
 }

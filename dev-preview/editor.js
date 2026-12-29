@@ -1,5 +1,6 @@
 import { indexJson } from "/__resume-preview/json-spans.mjs";
 import { liveReload } from "/__resume-preview/live-reload.mjs";
+import { insertInOrder, resumeItems, resumeSections } from "/__resume-preview/resume-schema.mjs";
 
 /** @type {{ retry(): void } | undefined} */
 let liveUpdates;
@@ -340,9 +341,13 @@ function templateObject(objects) {
   for (const key of new Set(objects.flatMap((object) => Object.keys(object)))) {
     const values = objects.map((object) => object[key]).filter((value) => value !== undefined);
     const first = values[0];
-    if (Array.isArray(first)) result[key] = [];
-    else if (isObject(first)) result[key] = templateObject(values.filter(isObject));
-    else if (typeof first === "number") result[key] = first;
+    if (Array.isArray(first)) {
+      result[key] = [];
+      blanks.add(key);
+    } else if (isObject(first)) {
+      result[key] = templateObject(values.filter(isObject));
+      blanks.add(key);
+    } else if (typeof first === "number") result[key] = first;
     else if (typeof first === "boolean") result[key] = false;
     else {
       result[key] = "";
@@ -357,6 +362,7 @@ function newItem(list, key) {
   const doc = docs.get(active);
   let samples = list.length ? list : collectSamples(doc.data, key);
   if (!samples.length) samples = doc.shapes?.get(key) ?? [];
+  if (!samples.length && active === "resume" && resumeItems[key]) samples = [resumeItems[key]];
   const objects = samples.filter(isObject);
   if (objects.length) return templateObject(objects);
   return samples.some((sample) => typeof sample === "number") ? 0 : "";
@@ -625,10 +631,62 @@ function renderActive({ keepScroll = false } = {}) {
   );
   tools.children[0].addEventListener("click", () => setAllSections(true));
   tools.children[1].addEventListener("click", () => setAllSections(false));
-  form.replaceChildren(tools, ...sections);
+  form.replaceChildren(tools, ...sections, ...addSectionTools(doc));
   building = false;
   renderNav(doc);
   if (keepScroll) window.scrollTo(0, scroll);
+}
+
+// Offers the JSON Resume sections the resume doesn't have yet.
+function addSectionTools(doc) {
+  if (active !== "resume" || !isObject(doc.data)) return [];
+  const missing = resumeSections.filter(({ key }) => !Object.hasOwn(doc.data, key));
+  if (!missing.length) return [];
+  const headingId = nextId("add-section");
+  const buttons = missing.map(({ key, value }) => {
+    const button = element("button", {
+      type: "button",
+      className: "wm-btn wm-btn-secondary add-section-btn",
+      textContent: humanize(key),
+    });
+    button.setAttribute("aria-label", `Add ${humanize(key)} section`);
+    button.addEventListener("click", () => addSection(doc, key, value()));
+    return button;
+  });
+  const group = element(
+    "div",
+    { className: "add-sections", role: "group" },
+    element("p", { className: "group-label", id: headingId, textContent: "Add a section" }),
+    element("div", { className: "add-section-list" }, ...buttons),
+  );
+  group.setAttribute("aria-labelledby", headingId);
+  return [group];
+}
+
+function addSection(doc, key, value) {
+  const section = Array.isArray(value)
+    ? value.map((item) => {
+        const entry = isObject(item) ? templateObject([item]) : item;
+        if (isObject(entry)) expanded.add(entry);
+        return entry;
+      })
+    : isObject(value)
+      ? templateObject([value])
+      : value;
+  insertInOrder(doc.data, key, section);
+  // An added section that's never filled in isn't saved.
+  const blanks = templated.get(doc.data) ?? new Set();
+  blanks.add(key);
+  templated.set(doc.data, blanks);
+  collapsedSections[active].delete(key);
+  markDirty();
+  renderActive({ keepScroll: true });
+  const added = byId(sectionIdFor(key));
+  added?.scrollIntoView({ block: "start", behavior: reducedMotion() ? "auto" : "smooth" });
+  added
+    ?.querySelector(".section-body input, .section-body textarea")
+    ?.focus({ preventScroll: true });
+  announce(`Added the ${humanize(key)} section.`);
 }
 
 function persistCollapsed() {
@@ -823,6 +881,12 @@ async function loadDocument(id) {
   updateChrome();
 }
 
+// Empty fields, lists and groups that came from a template, and were never filled in, aren't saved.
+const isBlank = (value) =>
+  (typeof value === "string" && !value.trim()) ||
+  (Array.isArray(value) && !value.length) ||
+  (isObject(value) && !Object.keys(value).length);
+
 function prune(value, stats) {
   if (Array.isArray(value)) {
     for (let index = value.length - 1; index >= 0; index--) {
@@ -838,10 +902,11 @@ function prune(value, stats) {
   } else if (isObject(value)) {
     const blanks = templated.get(value);
     for (const [key, child] of Object.entries(value)) {
-      if (blanks?.has(key) && typeof child === "string" && !child.trim()) {
+      prune(child, stats);
+      if (blanks?.has(key) && isBlank(child)) {
         delete value[key];
         stats.removed++;
-      } else prune(child, stats);
+      }
     }
   }
 }
@@ -860,8 +925,8 @@ function prunedCopy(value) {
     const blanks = templated.get(value);
     return Object.fromEntries(
       Object.entries(value)
-        .filter(([key, child]) => !(blanks?.has(key) && typeof child === "string" && !child.trim()))
-        .map(([key, child]) => [key, prunedCopy(child)]),
+        .map(([key, child]) => [key, prunedCopy(child)])
+        .filter(([key, child]) => !(blanks?.has(key) && isBlank(child))),
     );
   }
   return value;
