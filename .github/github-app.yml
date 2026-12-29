@@ -4,7 +4,7 @@ scripts:
     triggers:
       - session.create
   - name: Run resume preview
-    command: node cli.mjs example.json
+    command: npm run dev
   - name: Run tests
     command: npm test
 

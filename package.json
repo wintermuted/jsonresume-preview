@@ -21,6 +21,7 @@
     "format:check": "oxfmt --check .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --test dev-preview/*.test.mjs",
+    "dev": "node --watch cli.mjs --dev example.json",
     "build": "npm pack --dry-run",
     "lockfile:normalize": "node scripts/lockfile-registry.mjs",
     "lockfile:check": "node scripts/lockfile-registry.mjs --check"

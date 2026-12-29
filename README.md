@@ -43,8 +43,12 @@ preview runs their HTML in a sandboxed frame that can't read or save your files.
 In the GitHub Copilot app, review and trust `.github/github-app.yml` to enable
 the repository scripts. **Install dependencies** runs when a session is created.
 In an existing session, run it manually if dependencies are missing. **Run resume
-preview** opens the fictional example in the integrated browser; saving edits
-changes `example.json` in your worktree. **Run tests** runs the test suite.
+preview** runs `npm run dev`, which opens the fictional example in the integrated
+browser; saving edits changes `example.json` in your worktree. It hot-reloads:
+style changes in `dev-preview/` apply in place, other editor and dashboard changes
+reload the page, and changes to the server or themes restart it. The editor waits
+to reload until you save or discard unsaved edits. **Run tests** runs the test
+suite.
 
 Run `npm test` for the editor and source tests. CI also runs `npm run lint`,
 `npm run format:check`, `npm run typecheck` and `npm run build` (a dry-run

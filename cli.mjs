@@ -11,6 +11,8 @@ const usage = `Usage: jsonresume-preview [--theme <name>] [resume.json]
 Options:
   -t, --theme <name>  Theme to start with, such as "even" or "jsonresume-theme-even".
                       Defaults to "pico". Switch themes from the editor's Preview pane.
+      --dev           Reload open pages when this tool's editor and dashboard files change.
+                      Run under "node --watch" to also restart on server changes.
   -h, --help          Show this help.
 
 Themes are the jsonresume-theme-* packages installed next to your resume or this tool.`;
@@ -20,6 +22,7 @@ const { values, positionals } = parseArgs({
   options: {
     help: { type: "boolean", short: "h" },
     theme: { type: "string", short: "t" },
+    dev: { type: "boolean" },
   },
 });
 if (values.help) {
@@ -48,6 +51,7 @@ if (values.help) {
       documents: { resume: filename },
       watchDirectories: ["."],
       standalone: true,
+      dev: values.dev,
       themes,
       theme: wanted,
       async renderOutput({ directory, theme }) {

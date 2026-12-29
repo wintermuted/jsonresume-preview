@@ -1,4 +1,8 @@
 import { indexJson } from "/__resume-preview/json-spans.mjs";
+import { liveReload } from "/__resume-preview/live-reload.mjs";
+
+/** @type {{ retry(): void } | undefined} */
+let liveUpdates;
 
 const theme = matchMedia("(prefers-color-scheme: dark)");
 const applyTheme = () => {
@@ -768,6 +772,7 @@ function updateChrome() {
     byId("conflict").dataset.doc = conflicted[0];
   }
   scheduleChanges();
+  liveUpdates?.retry();
 }
 
 function markDirty() {
@@ -1741,6 +1746,11 @@ async function syncWithDisk(sources = []) {
 }
 
 const events = new EventSource("/__resume-preview/events");
+liveUpdates = liveReload(events, {
+  canReload: () => !saving && !dirtyDocs().length,
+  onBlocked: () =>
+    setStatus("The editor was updated. Save or discard your changes to load the new version."),
+});
 let lastPhase;
 events.addEventListener("message", (event) => {
   const state = JSON.parse(event.data);
