@@ -1260,12 +1260,16 @@ const frames = [0, 1].map(() => {
 });
 let shownFrame = frames[1];
 
-// Opens links in a new tab, and reports and restores the scroll position across re-renders.
-function withPreviewShim(html, scroll) {
+// Opens links in a new tab, restores the scroll position across re-renders, and tells the editor
+// when the page has loaded, so the editor knows the load event came from this render.
+function withPreviewShim(html, scroll, load) {
   const shim =
     '<base target="_blank"><script>(() => {' +
     'const post = () => parent.postMessage({ resumePreviewScroll: scrollY }, "*");' +
-    `addEventListener("load", () => { scrollTo(0, ${Math.round(scroll)}); post(); });` +
+    'addEventListener("load", () => {' +
+    `scrollTo(0, ${Math.round(scroll)});` +
+    `parent.postMessage({ resumePreviewLoaded: ${load} }, "*");` +
+    "post(); });" +
     'addEventListener("scroll", post, { passive: true });' +
     "})();</script>";
   const anchor = html.match(/<head[^>]*>/i) ?? html.match(/<html[^>]*>/i);
@@ -1274,16 +1278,20 @@ function withPreviewShim(html, scroll) {
   return html.slice(0, at) + shim + html.slice(at);
 }
 
+// Renders into the hidden frame, and swaps it in once the render has loaded, so updates don't flash.
+let pendingFrame;
 function showPreview(html) {
   const load = ++previewLoad;
-  const next = frames.find((frame) => frame !== shownFrame);
-  next.onload = () => {
-    if (load !== previewLoad) return;
-    next.removeAttribute("data-standby");
-    shownFrame.dataset.standby = "";
-    shownFrame = next;
-  };
-  next.srcdoc = withPreviewShim(html, previewScroll);
+  pendingFrame = frames.find((frame) => frame !== shownFrame);
+  pendingFrame.srcdoc = withPreviewShim(html, previewScroll, load);
+}
+
+function previewLoaded(frame, load) {
+  if (frame !== pendingFrame || load !== previewLoad) return;
+  pendingFrame = undefined;
+  frame.removeAttribute("data-standby");
+  shownFrame.dataset.standby = "";
+  shownFrame = frame;
 }
 
 function previewMessage(hint, state = "", tone) {
@@ -1503,6 +1511,12 @@ toggleChanges.addEventListener("click", () => setChangesOpen(!changesOpen));
 togglePreview.addEventListener("click", () => setPreviewOpen(!previewOpen));
 themeSelect.addEventListener("change", () => selectTheme(themeSelect.value));
 window.addEventListener("message", (event) => {
+  const loaded = event.data?.resumePreviewLoaded;
+  if (typeof loaded === "number") {
+    const frame = frames.find((candidate) => candidate.contentWindow === event.source);
+    if (frame) previewLoaded(frame, loaded);
+    return;
+  }
   const scroll = event.data?.resumePreviewScroll;
   if (event.source === shownFrame.contentWindow && typeof scroll === "number")
     previewScroll = scroll;
