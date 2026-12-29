@@ -16,7 +16,9 @@ Or clone the repository, run `npm ci`, and try the fictional example with
 `node cli.mjs example.json`. Open the URL printed in the terminal, then select
 **Edit data**. Stop the server with Ctrl+C.
 
-Select **Preview** to show the rendered resume next to the form. It updates as
+Select **Preview** (the eye icon) to show the rendered resume next to the form,
+or **JSON** (the braces icon) to see what Save will write. The other icons are
+**Discard changes** and **Save**; hover over any icon for its name. The preview updates as
 you type, before you save, and keeps its scroll position. Pick a theme from the
 **Theme** list in the pane to switch the preview and the dashboard's HTML to it.
 Saving writes only the JSON file; the theme isn't saved anywhere.

@@ -119,7 +119,30 @@ fieldset {
 }
 .bar-actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
+}
+.bar-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+}
+.bar-icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bar-divider {
+  align-self: stretch;
+  width: 1px;
+  margin-inline: 0.25rem;
+  background: var(--wm-color-border);
 }
 
 .wm-badge[data-phase="ready"] {
@@ -516,7 +539,7 @@ fieldset {
 }
 
 /* Changes pane: a split pane beside the form on wide screens, a bottom sheet on narrow ones */
-#toggle-changes[aria-pressed="true"] {
+:is(#toggle-changes, #toggle-preview)[aria-pressed="true"] {
   color: var(--wm-color-accent);
   background: var(--wm-color-accent-soft);
   border-color: var(--wm-color-accent-border);
@@ -867,18 +890,7 @@ fieldset {
   }
   .bar-actions {
     flex: 1 1 100%;
-  }
-  .bar-actions .wm-btn {
-    flex: 1;
-    min-height: 2.5rem;
-    padding: 0.4rem 0.6rem;
-    font-size: 0.78rem;
-    letter-spacing: 0.03em;
-    white-space: nowrap;
-  }
-  .bar-actions #toggle-changes,
-  .bar-actions #toggle-preview {
-    flex: 0 0 auto;
+    justify-content: flex-end;
   }
   .editor-layout {
     grid-template-columns: minmax(0, 1fr);
