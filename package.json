@@ -29,6 +29,7 @@
     "@wintermuted/ui-theme": "2.4.0",
     "jsonresume-theme-even": "^0.27.0",
     "jsonresume-theme-pico": "^0.0.2",
+    "jsonresume-theme-wintermuted": "^0.1.11",
     "vite": "^8.4.4"
   },
   "devDependencies": {

@@ -21,15 +21,19 @@ you type, before you save, and keeps its scroll position. Pick a theme from the
 **Theme** list in the pane to switch the preview and the dashboard's HTML to it.
 Saving writes only the JSON file; the theme isn't saved anywhere.
 
-The Pico and Even themes are bundled. Any other `jsonresume-theme-*` package
-installed next to your resume, in its folder or a parent folder's
-`node_modules`, is listed too. For example, install
-`jsonresume-theme-wintermuted` there. Start with a theme other than Pico with
+The Pico, Even and Wintermuted themes are bundled. Any other `jsonresume-theme-*`
+package installed next to your resume, in its folder or a parent folder's
+`node_modules`, is listed too. Start with a theme other than Pico with
 `--theme`:
 
 ```sh
-npx --package github:wintermuted/jsonresume-preview jsonresume-preview --theme even ./resume.json
+npx --package github:wintermuted/jsonresume-preview jsonresume-preview --theme wintermuted ./resume.json
 ```
+
+On wide screens, the editor and the open pane span the full window. Drag the
+divider between the form and the pane to resize it, or focus it and use the
+arrow keys. Double-click the divider to reset the split. The width is
+remembered in this browser.
 
 Themes are code that runs on your machine. Install only themes you trust. The
 preview runs their HTML in a sandboxed frame that can't read or save your files.

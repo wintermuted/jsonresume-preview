@@ -743,16 +743,56 @@ fieldset {
   --hover-bar: color-mix(in srgb, var(--wm-color-accent) 45%, transparent);
 }
 
+.pane-splitter {
+  display: none;
+}
+
+/* With a side pane open, the layout spans the whole window and the pane is resizable */
 @media (min-width: 72rem) {
   :root[data-changes] .editor-layout {
-    grid-template-columns: var(--nav-width) minmax(0, 1.1fr) minmax(0, 1fr);
-    width: min(100% - 3rem, 110rem);
+    grid-template-columns: var(--nav-width) minmax(20rem, 1fr) var(--pane-width, minmax(0, 1fr));
+    width: calc(100% - 3rem);
   }
-  .changes-pane {
+  .changes-pane,
+  .pane-splitter {
+    grid-column: 3;
+    grid-row: 1;
     position: sticky;
     top: calc(var(--bar-height) + 1.5rem);
     align-self: start;
     height: calc(100vh - var(--bar-height) - 3rem);
+  }
+  :root[data-changes] .pane-splitter {
+    display: block;
+    z-index: 1;
+    justify-self: start;
+    width: 1rem;
+    margin-inline-start: -1.5rem;
+    cursor: col-resize;
+    touch-action: none;
+  }
+  .pane-splitter::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 calc(50% - 1px);
+    width: 2px;
+    border-radius: 1px;
+    background: transparent;
+    transition: background-color 0.15s;
+  }
+  .pane-splitter:is(:hover, :focus-visible)::after,
+  :root[data-resizing] .pane-splitter::after {
+    background: var(--wm-color-accent);
+  }
+  .pane-splitter:focus-visible {
+    outline: none;
+  }
+  :root[data-resizing] {
+    cursor: col-resize;
+    user-select: none;
+  }
+  :root[data-resizing] .preview-frames {
+    pointer-events: none;
   }
 }
 @media (max-width: 71.99rem) {

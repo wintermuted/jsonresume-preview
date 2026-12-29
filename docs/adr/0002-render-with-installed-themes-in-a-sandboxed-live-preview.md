@@ -22,7 +22,7 @@ files through the documents API, which accepts only same-origin loopback request
 We will render the preview on the server, with installed theme packages, and show it in a
 sandboxed frame in the editor.
 
-- The CLI bundles Pico and Even, and offers every `jsonresume-theme-*` package installed in a
+- The CLI bundles Pico, Even and Wintermuted, and offers every `jsonresume-theme-*` package installed in a
   `node_modules` folder next to the resume or one of its parent folders, or next to this package.
   A theme installed next to the resume wins over one with the same name next to this package.
   Themes load through their ESM entry point.
@@ -36,6 +36,9 @@ sandboxed frame in the editor.
   `allow-same-origin`. Theme scripts run in an opaque origin, so they can't call the documents
   API or read the editor page. The editor injects a small script that reports and restores the
   scroll position through `postMessage`, and a `<base target="_blank">` so links open in a new tab.
+  Because sandboxed frames can't use Web Storage, the same script gives themes an in-memory
+  `localStorage` and `sessionStorage`. The editor keeps their string values in memory, up to 64 KB,
+  so theme settings survive re-renders, and never writes them to its own storage or to disk.
 - Integrations that don't pass `renderPreview`, such as wintermuted/cv today, show the last build
   of the saved files in the same pane, reloaded after each rebuild.
 

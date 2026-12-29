@@ -1232,7 +1232,96 @@ function storePane() {
     // Not persisting the choice is fine.
   }
   document.documentElement.toggleAttribute("data-changes", changesOpen || previewOpen);
+  if (changesOpen || previewOpen) applyPaneWidth(paneWidth);
 }
+
+const paneWidthKey = "resume-editor-pane-width";
+const paneSplitter = byId("pane-splitter");
+const editorLayout = byId("editor-panel");
+const minPaneWidth = 320;
+const minFormWidth = 320;
+let paneWidth = Number(readStored(paneWidthKey)) || 0;
+
+function readStored(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function paneBounds() {
+  const layout = editorLayout.getBoundingClientRect();
+  const nav = editorLayout.querySelector(".section-nav")?.getBoundingClientRect().width ?? 0;
+  const gaps = parseFloat(getComputedStyle(editorLayout).columnGap) * 2 || 0;
+  return {
+    right: layout.right,
+    max: Math.max(minPaneWidth, layout.width - nav - gaps - minFormWidth),
+  };
+}
+
+// A stored width of 0 means the default split.
+function applyPaneWidth(width, { store = false } = {}) {
+  paneWidth = width ? Math.round(Math.min(Math.max(width, minPaneWidth), paneBounds().max)) : 0;
+  if (paneWidth) editorLayout.style.setProperty("--pane-width", `${paneWidth}px`);
+  else editorLayout.style.removeProperty("--pane-width");
+  const pane = previewOpen ? previewPane : changesPane;
+  paneSplitter.setAttribute(
+    "aria-valuenow",
+    String(Math.round(pane.getBoundingClientRect().width || paneWidth)),
+  );
+  paneSplitter.setAttribute("aria-valuemin", String(minPaneWidth));
+  paneSplitter.setAttribute("aria-valuemax", String(Math.round(paneBounds().max)));
+  if (!store) return;
+  try {
+    if (paneWidth) localStorage.setItem(paneWidthKey, String(paneWidth));
+    else localStorage.removeItem(paneWidthKey);
+  } catch {
+    // Not persisting the width is fine.
+  }
+}
+
+function currentPaneWidth() {
+  const pane = previewOpen ? previewPane : changesPane;
+  return paneWidth || pane.getBoundingClientRect().width;
+}
+
+paneSplitter.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  paneSplitter.setPointerCapture(event.pointerId);
+  paneSplitter.focus();
+  document.documentElement.toggleAttribute("data-resizing", true);
+  const { right } = paneBounds();
+  const gap = parseFloat(getComputedStyle(editorLayout).columnGap) || 0;
+  const move = (moveEvent) => applyPaneWidth(right - moveEvent.clientX - gap / 2);
+  const end = () => {
+    document.documentElement.toggleAttribute("data-resizing", false);
+    paneSplitter.removeEventListener("pointermove", move);
+    paneSplitter.removeEventListener("pointerup", end);
+    paneSplitter.removeEventListener("pointercancel", end);
+    applyPaneWidth(paneWidth, { store: true });
+  };
+  paneSplitter.addEventListener("pointermove", move);
+  paneSplitter.addEventListener("pointerup", end);
+  paneSplitter.addEventListener("pointercancel", end);
+});
+paneSplitter.addEventListener("dblclick", () => applyPaneWidth(0, { store: true }));
+paneSplitter.addEventListener("keydown", (event) => {
+  const step = event.shiftKey ? 64 : 16;
+  const keys = {
+    ArrowLeft: () => currentPaneWidth() + step,
+    ArrowRight: () => currentPaneWidth() - step,
+    Home: () => paneBounds().max,
+    End: () => minPaneWidth,
+  };
+  if (!keys[event.key]) return;
+  event.preventDefault();
+  applyPaneWidth(keys[event.key](), { store: true });
+});
+window.addEventListener("resize", () => {
+  if (paneWidth) applyPaneWidth(paneWidth);
+});
 
 function setChangesOpen(open) {
   changesOpen = open;
@@ -1262,10 +1351,27 @@ let shownFrame = frames[1];
 
 // Opens links in a new tab, restores the scroll position across re-renders, and tells the editor
 // when the page has loaded, so the editor knows the load event came from this render.
+// Sandboxed frames can't use Web Storage, so the shim gives themes an in-memory stand-in that the
+// editor keeps across re-renders, and never writes to the editor's own storage.
+let previewStorage = {};
+const maxPreviewStorage = 64 * 1024;
+
 function withPreviewShim(html, scroll, load) {
+  const seed = JSON.stringify(previewStorage).replace(/</g, "\\u003c");
   const shim =
     '<base target="_blank"><script>(() => {' +
     'const post = () => parent.postMessage({ resumePreviewScroll: scrollY }, "*");' +
+    `const data = ${seed};` +
+    'const save = () => parent.postMessage({ resumePreviewStorage: data }, "*");' +
+    "const storage = {" +
+    "get length() { return Object.keys(data).length; }," +
+    "key: (i) => Object.keys(data)[i] ?? null," +
+    "getItem: (k) => (Object.hasOwn(data, k) ? data[k] : null)," +
+    "setItem: (k, v) => { data[k] = String(v); save(); }," +
+    "removeItem: (k) => { delete data[k]; save(); }," +
+    "clear: () => { for (const k in data) delete data[k]; save(); } };" +
+    'for (const name of ["localStorage", "sessionStorage"]) {' +
+    "try { Object.defineProperty(window, name, { value: storage, configurable: true }); } catch {} }" +
     'addEventListener("load", () => {' +
     `scrollTo(0, ${Math.round(scroll)});` +
     `parent.postMessage({ resumePreviewLoaded: ${load} }, "*");` +
@@ -1520,6 +1626,16 @@ window.addEventListener("message", (event) => {
   const scroll = event.data?.resumePreviewScroll;
   if (event.source === shownFrame.contentWindow && typeof scroll === "number")
     previewScroll = scroll;
+  const stored = event.data?.resumePreviewStorage;
+  if (
+    stored &&
+    typeof stored === "object" &&
+    frames.some((candidate) => candidate.contentWindow === event.source)
+  ) {
+    const entries = Object.entries(stored).filter(([, value]) => typeof value === "string");
+    if (JSON.stringify(entries).length <= maxPreviewStorage)
+      previewStorage = Object.fromEntries(entries);
+  }
 });
 for (const button of document.querySelectorAll(".view-switch button")) {
   button.addEventListener("click", () => setChangesView(button.dataset.view));
