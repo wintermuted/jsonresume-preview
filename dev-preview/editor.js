@@ -591,6 +591,7 @@ function renderActive({ keepScroll = false } = {}) {
     const toggle = element(
       "button",
       { type: "button", className: "section-toggle" },
+      sectionIconFor(key),
       element("span", { className: "section-name", id: nameId, textContent: humanize(key) }),
       count,
     );
@@ -647,7 +648,7 @@ function renderActive({ keepScroll = false } = {}) {
   );
   tools.children[0].addEventListener("click", () => setAllSections(true));
   tools.children[1].addEventListener("click", () => setAllSections(false));
-  form.replaceChildren(tools, ...sections, ...addSectionTools(doc));
+  form.replaceChildren(...addSectionTools(doc), tools, ...sections);
   building = false;
   renderNav(doc);
   if (keepScroll) window.scrollTo(0, scroll);
