@@ -252,6 +252,7 @@ fieldset {
   border-radius: var(--wm-radius-md);
 }
 .add-sections {
+  margin-block-end: 1rem;
   padding: 1rem 1.25rem;
   border: 1px dashed var(--wm-color-border);
   border-radius: var(--wm-radius-md);
