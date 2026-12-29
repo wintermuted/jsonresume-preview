@@ -1,6 +1,11 @@
 import { indexJson } from "/__resume-preview/json-spans.mjs";
 import { liveReload } from "/__resume-preview/live-reload.mjs";
-import { insertInOrder, resumeItems, resumeSections } from "/__resume-preview/resume-schema.mjs";
+import {
+  insertInOrder,
+  resumeItems,
+  resumeSections,
+  sectionIcon,
+} from "/__resume-preview/resume-schema.mjs";
 
 /** @type {{ retry(): void } | undefined} */
 let liveUpdates;
@@ -96,14 +101,25 @@ function element(tag, properties = {}, ...children) {
 
 function icon(name) {
   const paths = { up: "M6 15l6-6 6 6", down: "M6 9l6 6 6-6", remove: "M6 6l12 12M18 6L6 18" };
+  return svgIcon([paths[name]]);
+}
+
+function svgIcon(paths, className) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", paths[name]);
-  svg.append(path);
+  if (className) svg.setAttribute("class", className);
+  for (const d of paths) {
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
   return svg;
 }
+
+// The schema's sections have their own icons, on the resume only.
+const sectionIconFor = (key) =>
+  svgIcon(active === "resume" ? sectionIcon(key) : sectionIcon(""), "section-icon");
 
 function announce(message) {
   const announcer = byId("announcer");
@@ -644,11 +660,12 @@ function addSectionTools(doc) {
   if (!missing.length) return [];
   const headingId = nextId("add-section");
   const buttons = missing.map(({ key, value }) => {
-    const button = element("button", {
-      type: "button",
-      className: "wm-btn wm-btn-secondary add-section-btn",
-      textContent: humanize(key),
-    });
+    const button = element(
+      "button",
+      { type: "button", className: "wm-btn wm-btn-secondary add-section-btn" },
+      sectionIconFor(key),
+      element("span", { textContent: humanize(key) }),
+    );
     button.setAttribute("aria-label", `Add ${humanize(key)} section`);
     button.addEventListener("click", () => addSection(doc, key, value()));
     return button;
@@ -739,7 +756,12 @@ function renderNav(doc) {
   nav.replaceChildren();
   if (!doc || doc.error) return;
   for (const [key, value] of Object.entries(doc.data)) {
-    const link = element("a", { href: `#${sectionIdFor(key)}`, textContent: humanize(key) });
+    const link = element(
+      "a",
+      { href: `#${sectionIdFor(key)}` },
+      sectionIconFor(key),
+      element("span", { textContent: humanize(key) }),
+    );
     link.dataset.section = String(key);
     navLinks.set(String(key), link);
     const item = element("li", {}, link);

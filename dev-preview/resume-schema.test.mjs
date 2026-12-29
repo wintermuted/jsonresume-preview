@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { insertInOrder, resumeSections } from "./resume-schema.mjs";
+import { insertInOrder, resumeSections, sectionIcon } from "./resume-schema.mjs";
+
+test("every schema section has its own icon, and other keys share a generic one", () => {
+  const generic = sectionIcon("custom");
+  for (const { key } of resumeSections) assert.notEqual(sectionIcon(key), generic, key);
+  assert.equal(sectionIcon("__proto__"), generic);
+});
 
 test("insertInOrder places a section after the sections that precede it in the schema", () => {
   const resume = { $schema: "x", basics: {}, work: [], skills: [] };

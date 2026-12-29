@@ -262,13 +262,34 @@ fieldset {
   gap: 0.5rem;
 }
 .add-section-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   min-height: 2.1rem;
   padding: 0.3rem 0.75rem;
 }
-.add-section-btn::before {
-  content: "+";
-  margin-inline-end: 0.35rem;
-  font-weight: 700;
+.section-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.section-nav .wm-side-nav > li > a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.section-nav .wm-side-nav > li > a .section-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  opacity: 0.8;
+}
+.section-nav .nav-items a {
+  padding-inline-start: 2.55rem;
 }
 .data-section.is-collapsed {
   padding-block: 0.6rem;
