@@ -591,6 +591,7 @@ function renderActive({ keepScroll = false } = {}) {
     const toggle = element(
       "button",
       { type: "button", className: "section-toggle" },
+      sectionIconFor(key),
       element("span", { className: "section-name", id: nameId, textContent: humanize(key) }),
       count,
     );

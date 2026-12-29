@@ -316,6 +316,11 @@ fieldset {
   border-radius: var(--wm-radius-xs);
   cursor: pointer;
 }
+.section-toggle .section-icon {
+  width: 1.05rem;
+  height: 1.05rem;
+  color: var(--wm-color-text-secondary);
+}
 .section-toggle::before {
   content: "";
   flex: none;
