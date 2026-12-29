@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { createServer } from "vite";
-import { handleDocumentsApi } from "./dev-preview/documents.mjs";
+import { editableDocuments, handleDocumentsApi } from "./dev-preview/documents.mjs";
+import { handlePreviewApi } from "./dev-preview/preview-api.mjs";
 import { describeSources } from "./dev-preview/sources.mjs";
 
 const theme = createRequire(import.meta.url);
@@ -15,8 +16,14 @@ export async function startPreview({
   documents,
   watchDirectories,
   renderOutput,
+  renderPreview,
+  themes = [],
+  theme: initialTheme,
   standalone = false,
 }) {
+  if (initialTheme !== undefined && !themes.some(({ id }) => id === initialTheme))
+    throw new Error(`Unknown theme ${initialTheme}.`);
+  let activeTheme = initialTheme ?? themes[0]?.id;
   const dashboardFiles = await Promise.all(
     [
       ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
@@ -87,7 +94,7 @@ export async function startPreview({
   function statusEvent() {
     const freshness = (output) =>
       !output ? "unavailable" : output.revision === revision ? "current" : "previous";
-    return `data: ${JSON.stringify({ phase, failure, html: freshness(html), downloads: freshness(downloads), sources })}\n\n`;
+    return `data: ${JSON.stringify({ phase, failure, html: freshness(html), downloads: freshness(downloads), sources, theme: activeTheme })}\n\n`;
   }
 
   function broadcast() {
@@ -172,7 +179,7 @@ export async function startPreview({
       const generation = `${current}-${format}`;
       const directory = path.join(preview, generation);
       try {
-        await renderOutput({ format, directory });
+        await renderOutput({ format, directory, theme: activeTheme });
         if (current !== revision || closing) return;
 
         const previousHtml = html;
@@ -254,6 +261,23 @@ export async function startPreview({
           configureServer(vite) {
             vite.middlewares.use((request, response, next) => {
               handleDocumentsApi(root, dashboardPrefix, request, response, documents)
+                .then((handled) => handled || next())
+                .catch(next);
+            });
+            vite.middlewares.use((request, response, next) => {
+              handlePreviewApi(dashboardPrefix, request, response, {
+                themes: themes.map(({ id, label }) => ({ id, label })),
+                documentIds: Object.keys(documents ?? editableDocuments),
+                getTheme: () => activeTheme,
+                setTheme(theme) {
+                  if (theme === activeTheme) return;
+                  activeTheme = theme;
+                  scheduleRender();
+                },
+                render: renderPreview
+                  ? (data, theme) => renderPreview({ documents: data, theme })
+                  : undefined,
+              })
                 .then((handled) => handled || next())
                 .catch(next);
             });

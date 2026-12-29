@@ -5,6 +5,7 @@ This repository records significant architecture decisions following the
 new records from its [template](https://github.com/wintermuted/corpo/blob/main/adr/template.md),
 and add them to this index in the same pull request.
 
-| ADR                                           | Title                         | Status   |
-| --------------------------------------------- | ----------------------------- | -------- |
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| ADR                                                                      | Title                                                    | Status   |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- | -------- |
+| [0001](0001-record-architecture-decisions.md)                            | Record architecture decisions                            | Accepted |
+| [0002](0002-render-with-installed-themes-in-a-sandboxed-live-preview.md) | Render with installed themes in a sandboxed live preview | Accepted |

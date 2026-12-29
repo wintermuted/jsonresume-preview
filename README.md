@@ -14,8 +14,25 @@ npx --package github:wintermuted/jsonresume-preview jsonresume-preview ./resume.
 
 Or clone the repository, run `npm ci`, and try the fictional example with
 `node cli.mjs example.json`. Open the URL printed in the terminal, then select
-**Edit data**. Saving regenerates the HTML using the bundled Pico theme.
-Stop the server with Ctrl+C.
+**Edit data**. Stop the server with Ctrl+C.
+
+Select **Preview** to show the rendered resume next to the form. It updates as
+you type, before you save, and keeps its scroll position. Pick a theme from the
+**Theme** list in the pane to switch the preview and the dashboard's HTML to it.
+Saving writes only the JSON file; the theme isn't saved anywhere.
+
+The Pico and Even themes are bundled. Any other `jsonresume-theme-*` package
+installed next to your resume, in its folder or a parent folder's
+`node_modules`, is listed too. For example, install
+`jsonresume-theme-wintermuted` there. Start with a theme other than Pico with
+`--theme`:
+
+```sh
+npx --package github:wintermuted/jsonresume-preview jsonresume-preview --theme even ./resume.json
+```
+
+Themes are code that runs on your machine. Install only themes you trust. The
+preview runs their HTML in a sandboxed frame that can't read or save your files.
 
 ## Develop
 
@@ -44,3 +61,14 @@ The package also exports `startPreview` for integrations such as
 dashboard uses a caller-provided renderer and watches the caller's resume
 sources. The standalone CLI needs only a JSON Resume file and does not
 require PDF or Word tooling.
+
+`startPreview` takes three optional settings for the editor's Preview pane:
+
+- `renderPreview({ documents, theme })` returns HTML for unsaved edits.
+  `documents` maps each document id, such as `resume`, to its data. Without
+  it, the pane shows the last build of the saved files and reloads after each
+  rebuild.
+- `themes` is a list of `{ id, label }` to offer in the pane, and `theme` is the
+  id to start with. Switching themes rebuilds the output, and `renderOutput`
+  receives the active `theme`. The picker is hidden when there are fewer than
+  two themes.

@@ -8,6 +8,8 @@
   `dev-preview/editor.js` run in the browser and are served as-is, with no bundling step.
 - The preview server listens on loopback only, and the documents API accepts only same-origin
   loopback JSON writes. Don't widen either without an ADR.
+- The editor's Preview pane shows theme HTML in an `iframe` sandbox without `allow-same-origin`,
+  so theme scripts can't reach the documents API. Keep it that way; see ADR 0002.
 - Tests use `node:test` and live next to the code as `*.test.mjs`.
 - CI runs quality checks. No mandatory local Git hooks.
 - Keep the `CI` job in `.github/workflows/ci.yml` running on every pull request: no workflow-level

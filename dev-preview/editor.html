@@ -53,6 +53,15 @@
       <div class="bar-actions">
         <button
           type="button"
+          id="toggle-preview"
+          class="wm-btn wm-btn-secondary"
+          aria-controls="preview-pane"
+          aria-pressed="false"
+        >
+          Preview
+        </button>
+        <button
+          type="button"
           id="toggle-changes"
           class="wm-btn wm-btn-secondary"
           aria-controls="changes-pane"
@@ -115,6 +124,23 @@
         >
           <p class="changes-empty">Loading JSON...</p>
         </div>
+      </aside>
+      <aside
+        id="preview-pane"
+        class="changes-pane preview-pane"
+        aria-labelledby="preview-heading"
+        hidden
+      >
+        <div class="changes-head">
+          <h2 id="preview-heading">Preview</h2>
+          <label class="theme-picker" id="theme-picker" hidden>
+            Theme
+            <select id="theme-select"></select>
+          </label>
+          <p id="preview-state" class="changes-stat"></p>
+        </div>
+        <p id="preview-hint" class="changes-hint">Loading preview...</p>
+        <div class="preview-frames" id="preview-frames"></div>
       </aside>
     </div>
     <p id="announcer" class="visually-hidden" aria-live="polite"></p>

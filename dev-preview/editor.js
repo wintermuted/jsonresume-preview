@@ -33,9 +33,14 @@ const changesStorageKey = "resume-editor-changes";
 const changesPane = byId("changes-pane");
 const changesBody = byId("changes-body");
 const toggleChanges = byId("toggle-changes");
+const previewPane = byId("preview-pane");
+const togglePreview = byId("toggle-preview");
 let changesOpen = false;
+let previewOpen = false;
+// The side pane shows either the JSON ("open", kept from before the preview existed) or the preview.
+let storedPane = "closed";
 try {
-  changesOpen = localStorage.getItem(changesStorageKey) === "open";
+  storedPane = localStorage.getItem(changesStorageKey) ?? "closed";
 } catch {
   // Storage can be unavailable; the pane then simply starts closed.
 }
@@ -858,6 +863,7 @@ function prunedCopy(value) {
 }
 
 function scheduleChanges({ immediate = false } = {}) {
+  schedulePreview({ immediate });
   clearTimeout(changesTimer);
   changesRevision++;
   if (!changesOpen) return;
@@ -1216,17 +1222,188 @@ function setChangesView(view) {
   if (shown) showChanges(shown.result);
 }
 
-function setChangesOpen(open) {
-  changesOpen = open;
+function storePane() {
   try {
-    localStorage.setItem(changesStorageKey, open ? "open" : "closed");
+    localStorage.setItem(
+      changesStorageKey,
+      changesOpen ? "open" : previewOpen ? "preview" : "closed",
+    );
   } catch {
     // Not persisting the choice is fine.
   }
+  document.documentElement.toggleAttribute("data-changes", changesOpen || previewOpen);
+}
+
+function setChangesOpen(open) {
+  changesOpen = open;
+  if (open && previewOpen) setPreviewOpen(false);
   changesPane.hidden = !open;
-  document.documentElement.toggleAttribute("data-changes", open);
   toggleChanges.setAttribute("aria-pressed", String(open));
+  storePane();
   scheduleChanges({ immediate: true });
+}
+
+const previewFrames = byId("preview-frames");
+const themeSelect = byId("theme-select");
+let previewInfo = { themes: [], theme: undefined, live: false };
+let previewTimer;
+let previewRevision = 0;
+let previewScroll = 0;
+let previewLoad = 0;
+const frames = [0, 1].map(() => {
+  const frame = element("iframe", { title: "Resume preview" });
+  // Scripts run in an opaque origin, so theme code can't call the editor's documents API.
+  frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+  frame.dataset.standby = "";
+  previewFrames.append(frame);
+  return frame;
+});
+let shownFrame = frames[1];
+
+// Opens links in a new tab, and reports and restores the scroll position across re-renders.
+function withPreviewShim(html, scroll) {
+  const shim =
+    '<base target="_blank"><script>(() => {' +
+    'const post = () => parent.postMessage({ resumePreviewScroll: scrollY }, "*");' +
+    `addEventListener("load", () => { scrollTo(0, ${Math.round(scroll)}); post(); });` +
+    'addEventListener("scroll", post, { passive: true });' +
+    "})();</script>";
+  const anchor = html.match(/<head[^>]*>/i) ?? html.match(/<html[^>]*>/i);
+  if (!anchor) return shim + html;
+  const at = anchor.index + anchor[0].length;
+  return html.slice(0, at) + shim + html.slice(at);
+}
+
+function showPreview(html) {
+  const load = ++previewLoad;
+  const next = frames.find((frame) => frame !== shownFrame);
+  next.onload = () => {
+    if (load !== previewLoad) return;
+    next.removeAttribute("data-standby");
+    shownFrame.dataset.standby = "";
+    shownFrame = next;
+  };
+  next.srcdoc = withPreviewShim(html, previewScroll);
+}
+
+function previewMessage(hint, state = "", tone) {
+  byId("preview-hint").textContent = hint;
+  byId("preview-hint").dataset.tone = tone ?? "";
+  byId("preview-state").textContent = state;
+}
+
+function schedulePreview({ immediate = false } = {}) {
+  clearTimeout(previewTimer);
+  previewRevision++;
+  if (!previewOpen || !previewInfo.live) return;
+  previewTimer = setTimeout(loadLivePreview, immediate ? 0 : 300);
+}
+
+async function loadLivePreview() {
+  const revision = previewRevision;
+  const loaded = Object.keys(files).filter((id) => docs.get(id) && !docs.get(id).error);
+  if (!loaded.length) {
+    previewMessage("The resume could not be loaded, so there is nothing to preview.", "", "error");
+    return;
+  }
+  try {
+    const response = await fetch("/__resume-preview/api/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        documents: Object.fromEntries(loaded.map((id) => [id, prunedCopy(docs.get(id).data)])),
+      }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    if (revision !== previewRevision) return;
+    showPreview(body.html);
+    previewMessage(
+      "Shows your edits as you type, before you save. Links open in a new tab.",
+      dirtyDocs().length ? "Unsaved edits" : "Saved",
+    );
+  } catch (error) {
+    if (revision === previewRevision)
+      previewMessage(`Could not render the preview: ${error.message}`, "Out of date", "error");
+  }
+}
+
+// Used when the integration can't render unsaved edits: shows the last build of the saved files.
+async function loadSavedPreview() {
+  if (!previewOpen || previewInfo.live) return;
+  const load = previewLoad;
+  try {
+    const response = await fetch("/long-form.html", { cache: "no-store" });
+    if (!response.ok) throw new Error("No build is available yet.");
+    const html = (await response.text()).replace(
+      /<script\b[^>]*\bsrc="\/@vite\/client"[^>]*>\s*<\/script>/g,
+      "",
+    );
+    if (load !== previewLoad || !previewOpen) return;
+    showPreview(html);
+    previewMessage("Shows the last build of the saved files. Save to update it.", "Saved version");
+  } catch (error) {
+    previewMessage(error.message, "", "error");
+  }
+}
+
+function setPreviewOpen(open) {
+  previewOpen = open;
+  if (open && changesOpen) setChangesOpen(false);
+  previewPane.hidden = !open;
+  togglePreview.setAttribute("aria-pressed", String(open));
+  storePane();
+  if (!open) return;
+  if (previewInfo.live) schedulePreview({ immediate: true });
+  else loadSavedPreview();
+}
+
+function showThemes() {
+  byId("theme-picker").hidden = previewInfo.themes.length < 2;
+  themeSelect.replaceChildren(
+    ...previewInfo.themes.map(({ id, label }) => element("option", { value: id }, label)),
+  );
+  if (previewInfo.theme) themeSelect.value = previewInfo.theme;
+}
+
+async function loadPreviewInfo() {
+  try {
+    const response = await fetch("/__resume-preview/api/preview");
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    previewInfo = body;
+  } catch (error) {
+    previewMessage(`Could not load the preview settings: ${error.message}`, "", "error");
+  }
+  showThemes();
+}
+
+async function selectTheme(theme) {
+  const previous = previewInfo.theme;
+  themeSelect.disabled = true;
+  try {
+    const response = await fetch("/__resume-preview/api/preview/theme", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ theme }),
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error);
+    themeChanged(body.theme);
+    announce(`Theme changed to ${themeSelect.selectedOptions[0]?.textContent ?? theme}.`);
+  } catch (error) {
+    themeSelect.value = previous;
+    setStatus(`Could not change the theme: ${error.message}`, "error");
+  } finally {
+    themeSelect.disabled = false;
+  }
+}
+
+function themeChanged(theme) {
+  if (!theme || theme === previewInfo.theme) return;
+  previewInfo.theme = theme;
+  themeSelect.value = theme;
+  schedulePreview({ immediate: true });
 }
 
 async function save() {
@@ -1323,6 +1500,13 @@ for (const tab of document.querySelectorAll('[role="tab"]')) {
 byId("save").addEventListener("click", save);
 byId("discard").addEventListener("click", discard);
 toggleChanges.addEventListener("click", () => setChangesOpen(!changesOpen));
+togglePreview.addEventListener("click", () => setPreviewOpen(!previewOpen));
+themeSelect.addEventListener("change", () => selectTheme(themeSelect.value));
+window.addEventListener("message", (event) => {
+  const scroll = event.data?.resumePreviewScroll;
+  if (event.source === shownFrame.contentWindow && typeof scroll === "number")
+    previewScroll = scroll;
+});
 for (const button of document.querySelectorAll(".view-switch button")) {
   button.addEventListener("click", () => setChangesView(button.dataset.view));
 }
@@ -1427,24 +1611,32 @@ async function syncWithDisk(sources = []) {
 }
 
 const events = new EventSource("/__resume-preview/events");
+let lastPhase;
 events.addEventListener("message", (event) => {
   const state = JSON.parse(event.data);
   updateBuild(state);
   syncWithDisk(state.sources);
+  themeChanged(state.theme);
+  const htmlReady = state.phase === "downloads" || state.phase === "ready";
+  if (htmlReady && lastPhase !== state.phase && lastPhase !== "downloads") loadSavedPreview();
+  if (!previewInfo.live && previewOpen && !htmlReady)
+    byId("preview-state").textContent = buildLabels[state.phase];
+  lastPhase = state.phase;
 });
 events.addEventListener("error", () => {
   byId("build-status").textContent = "Disconnected";
   byId("build-status").dataset.phase = "failed";
 });
 
-await Promise.all(Object.keys(files).map(loadDocument));
+await Promise.all([...Object.keys(files).map(loadDocument), loadPreviewInfo()]);
 renderActive();
 setChangesView(changesView);
 const hashSection = location.hash ? document.getElementById(location.hash.slice(1)) : null;
 if (hashSection?.classList.contains("data-section")) setSectionCollapsed(hashSection, false);
 const hashed = hashSection ? anchors.get(hashSection) : undefined;
 if (hashed) followAnchor(hashed);
-setChangesOpen(changesOpen);
+if (storedPane === "preview") setPreviewOpen(true);
+else setChangesOpen(storedPane === "open");
 const failed = [...docs].filter(([, doc]) => doc.error).map(([id]) => files[id]);
 setStatus(
   failed.length ? `Could not load ${failed.join(" and ")}.` : "All changes saved.",
