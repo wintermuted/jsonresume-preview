@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { watch } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -12,6 +12,17 @@ import { describeSources } from "./dev-preview/sources.mjs";
 
 const theme = createRequire(import.meta.url);
 const dashboardPrefix = "/__resume-preview";
+const longHtmlFilename = "resume-long.html";
+const legacyLongHtmlFilename = "long-form.html";
+
+async function hasOutputFile(directory, filename) {
+  try {
+    return (await stat(path.join(directory, filename))).isFile();
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
 
 export async function startPreview({
   root,
@@ -87,6 +98,7 @@ export async function startPreview({
 
   let html;
   let downloads;
+  let warnedLegacyLongHtml = false;
   let phase = "queued";
   let failure;
   let sources = [];
@@ -168,7 +180,8 @@ export async function startPreview({
         .catch(next);
       return;
     }
-    const isHtml = pathname === "/resume-long.html" || pathname === "/short-form.html";
+    const isLongHtml = pathname === `/${longHtmlFilename}`;
+    const isHtml = isLongHtml || pathname === "/short-form.html";
     const isDownload = /^\/(?:long|short)-form\.(?:pdf|docx)$/.test(pathname);
     if (!isHtml && !isDownload && !pathname.startsWith("/assets/")) return next();
 
@@ -183,7 +196,11 @@ export async function startPreview({
   <h1>Output not available yet</h1><p><a href="/">Check compilation status</a></p></html>`);
       return;
     }
-    request.url = `/${output.generation}${request.url}`;
+    const outputUrl =
+      isLongHtml && output.legacyLongHtml
+        ? `/${legacyLongHtmlFilename}${request.url.slice(pathname.length)}`
+        : request.url;
+    request.url = `/${output.generation}${outputUrl}`;
     if (isHtml || isDownload) response.setHeader("Cache-Control", "no-store");
     next();
   }
@@ -208,10 +225,20 @@ export async function startPreview({
       try {
         await renderOutput({ format, directory, theme: activeTheme });
         if (current !== revision || closing) return;
+        const legacyLongHtml =
+          !(await hasOutputFile(directory, longHtmlFilename)) &&
+          (await hasOutputFile(directory, legacyLongHtmlFilename));
+        if (current !== revision || closing) return;
+        if (legacyLongHtml && !warnedLegacyLongHtml) {
+          warnedLegacyLongHtml = true;
+          server.config.logger.warn(
+            `Preview output ${legacyLongHtmlFilename} is deprecated. Update renderOutput to write ${longHtmlFilename}.`,
+          );
+        }
 
         const previousHtml = html;
         const previousDownloads = downloads;
-        html = { generation, revision: current };
+        html = { generation, revision: current, legacyLongHtml };
         if (format === "all") downloads = html;
         const needsDownloads = format === "html" && !standalone;
         publishStatus(needsDownloads ? "downloads" : "ready");

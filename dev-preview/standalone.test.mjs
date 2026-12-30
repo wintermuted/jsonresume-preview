@@ -26,12 +26,8 @@ test("standalone mode edits and describes only the selected JSON Resume", async 
   await assert.rejects(readDocument(root, "profile", documents), { status: 404 });
 });
 
-test("the CLI serves long-form HTML only at /resume-long.html", { timeout: 15_000 }, async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), "jsonresume-preview-test-"));
-  const resume = path.join(root, "resume.json");
-  await writeFile(resume, '{"basics":{"name":"Alex Example"}}\n');
-  const cli = fileURLToPath(new URL("../cli.mjs", import.meta.url));
-  const child = spawn(process.execPath, [cli, resume], {
+async function runPreview(t, root, args) {
+  const child = spawn(process.execPath, args, {
     env: { ...process.env, TEMP: root, TMP: root, TMPDIR: root },
     stdio: ["ignore", "pipe", "inherit"],
   });
@@ -46,15 +42,24 @@ test("the CLI serves long-form HTML only at /resume-long.html", { timeout: 15_00
   });
 
   let url;
-  let ready = false;
+  const output = [];
   for await (const line of createInterface({ input: child.stdout })) {
+    output.push(line);
     url ??= line.match(/Local:\s+(http:\/\/127\.0\.0\.1:\d+\/)/)?.[1];
     if (line.includes("Preview is up to date.")) {
-      ready = true;
-      break;
+      assert.ok(url, "the preview should print its URL");
+      return { url, output };
     }
   }
-  assert.ok(url && ready, "the CLI should start and render the resume");
+  assert.fail("the preview should start and render the resume");
+}
+
+test("the CLI serves long-form HTML only at /resume-long.html", { timeout: 15_000 }, async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "jsonresume-preview-test-"));
+  const resume = path.join(root, "resume.json");
+  await writeFile(resume, '{"basics":{"name":"Alex Example"}}\n');
+  const cli = fileURLToPath(new URL("../cli.mjs", import.meta.url));
+  const { url } = await runPreview(t, root, [cli, resume]);
 
   const html = await fetch(new URL("resume-long.html", url));
   assert.equal(html.status, 200);
@@ -66,4 +71,61 @@ test("the CLI serves long-form HTML only at /resume-long.html", { timeout: 15_00
   assert.match(await dashboard.text(), /href="\/resume-long\.html"/);
   const editor = await fetch(new URL("__resume-preview/editor.js", url));
   assert.match(await editor.text(), /fetch\("\/resume-long\.html"/);
+});
+
+const customRenderer = `
+  import { mkdir, writeFile } from "node:fs/promises";
+  import path from "node:path";
+  import { startPreview } from ${JSON.stringify(new URL("../server.mjs", import.meta.url).href)};
+
+  // Capture warnings in order with the ready message.
+  console.warn = console.log;
+  await startPreview({
+    root: process.argv[1],
+    watchDirectories: [],
+    async renderOutput({ directory, format }) {
+      await mkdir(directory, { recursive: true });
+      await writeFile(path.join(directory, "long-form.html"), "<h1>Legacy " + format + "</h1>");
+      if (process.argv[2] === "both") {
+        await writeFile(path.join(directory, "resume-long.html"), "<h1>Current " + format + "</h1>");
+      }
+    },
+  });
+`;
+
+test(
+  "a legacy renderOutput serves the new URL and warns only once",
+  { timeout: 15_000 },
+  async (t) => {
+    const root = await mkdtemp(path.join(tmpdir(), "jsonresume-preview-test-"));
+    const { url, output } = await runPreview(t, root, [
+      "--input-type=module",
+      "--eval",
+      customRenderer,
+      root,
+    ]);
+    const html = await fetch(new URL("resume-long.html?refresh", url));
+    assert.equal(html.status, 200);
+    assert.match(await html.text(), /<h1>Legacy all<\/h1>/);
+    assert.equal((await fetch(new URL("long-form.html", url))).status, 404);
+    assert.equal(
+      output.filter((line) => /long-form\.html is deprecated.*resume-long\.html/.test(line)).length,
+      1,
+    );
+  },
+);
+
+test("the new filename takes precedence over legacy output", { timeout: 15_000 }, async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "jsonresume-preview-test-"));
+  const { url, output } = await runPreview(t, root, [
+    "--input-type=module",
+    "--eval",
+    customRenderer,
+    root,
+    "both",
+  ]);
+  const html = await fetch(new URL("resume-long.html", url));
+  assert.equal(html.status, 200);
+  assert.match(await html.text(), /<h1>Current all<\/h1>/);
+  assert.ok(output.every((line) => !line.includes("long-form.html is deprecated")));
 });
