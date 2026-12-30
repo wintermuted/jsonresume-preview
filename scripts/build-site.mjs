@@ -77,6 +77,7 @@ export async function buildSite({
   await rm(outDir, { recursive: true, force: true });
   await mkdir(outDir, { recursive: true });
   await cp(source, outDir, { recursive: true });
+  await cp(path.join(repo, "dev-preview", "favicon.svg"), path.join(outDir, "favicon.svg"));
 
   const require = createRequire(import.meta.url);
   for (const file of themeFiles) {

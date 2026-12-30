@@ -72,6 +72,19 @@ test("the 404 page is noindex and uses root-absolute links", async () => {
   }
 });
 
+test("the project site ships the app's icon and links to it from every page", async () => {
+  const icon = await readFile(new URL("../dev-preview/favicon.svg", import.meta.url), "utf8");
+  assert.equal(await read("favicon.svg"), icon);
+  for (const file of ["index.html", "docs/index.html", "404.html"]) {
+    const html = await read(file);
+    assert.equal(attribute(html, ["link", "rel", "icon"]), "/favicon.svg");
+    assert.equal(attribute(html, ["link", "rel", "apple-touch-icon"]), "/apple-touch-icon.png");
+  }
+  const touchIcon = await readFile(path.join(outDir, "apple-touch-icon.png"));
+  assert.equal(touchIcon.toString("ascii", 12, 16), "IHDR");
+  assert.deepEqual([touchIcon.readUInt32BE(16), touchIcon.readUInt32BE(20)], [180, 180]);
+});
+
 describe("each indexable page", () => {
   const titles = new Set();
   const descriptions = new Set();

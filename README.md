@@ -1,4 +1,4 @@
-# JSON Resume Preview
+# <img src="dev-preview/favicon.svg" alt="" width="32" height="32" /> JSON Resume Preview
 
 A local editor and live HTML preview for [JSON Resume](https://jsonresume.org/).
 The server listens on loopback only. Edits are saved to the JSON file you pass
@@ -90,6 +90,9 @@ deploys it to a Cloudflare Worker, and each pull request gets a preview on
 describes. The docs page repeats parts of this README, so update both when the
 CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
 are of the editor with the Wintermuted theme, taken at 1440×810 and 1200×630.
+The [Theme Stack SVG](dev-preview/favicon.svg) is shared by the local app and
+the site. If it changes, regenerate the site's 180×180 `apple-touch-icon.png`
+and refresh both editor screenshots.
 
 ### Use a development checkout elsewhere
 
