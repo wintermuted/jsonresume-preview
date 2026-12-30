@@ -1,4 +1,4 @@
-# JSON Resume Editor
+# <img src="dev-preview/favicon.svg" alt="" width="32" height="32" /> JSON Resume Editor
 
 A local editor and live HTML preview for [JSON Resume](https://jsonresume.org/),
 published as the `@wintermuted/jsonresume-preview` package with the
@@ -98,6 +98,9 @@ the home and landing pages lives in `features.html`, styled with the rest of the
 product introduction by `product.css`. Edit them there. The docs repeat parts
 of this README, so update both when the CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
 are of the editor with the Wintermuted theme, taken at 1440×810 and 1200×630.
+The [Theme Stack SVG](dev-preview/favicon.svg) is shared by the local app and
+the site. If it changes, regenerate the site's 180×180 `apple-touch-icon.png`
+and refresh both editor screenshots.
 
 ### Use a development checkout elsewhere
 
@@ -111,6 +114,14 @@ The package also exports `startPreview` for integrations such as
 dashboard uses a caller-provided renderer and watches the caller's resume
 sources. The standalone CLI needs only a JSON Resume file and does not
 require PDF or Word tooling.
+
+For long-form HTML previews, the CLI writes `resume-long.html` and serves it at
+`/resume-long.html`. Custom `renderOutput` integrations should write that same
+filename into the supplied output directory. If a render generation contains
+`long-form.html` but not `resume-long.html`, `startPreview` serves it at
+`/resume-long.html` and logs a deprecation warning once per server run.
+`/long-form.html` still returns 404. Short-form HTML and PDF and Word downloads
+keep their existing filenames.
 
 `startPreview` takes three optional settings for the editor's Preview pane:
 

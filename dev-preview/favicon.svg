@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="title description">
+  <title id="title">JSON Resume Preview - Theme Stack</title>
+  <desc id="description">Three stacked resume sheets in coral, amber and paper, representing switchable themes.</desc>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#1E2A44"/>
+  <rect x="38" y="22" width="52" height="72" rx="6" fill="#E86F5B" transform="rotate(-14 64 58)"/>
+  <rect x="38" y="26" width="52" height="72" rx="6" fill="#F2B544" transform="rotate(-6 64 62)"/>
+  <rect x="38" y="32" width="52" height="72" rx="6" fill="#F4F1EA" transform="rotate(4 64 68)"/>
+  <g fill="none" stroke="#2FB5A3" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M59 52q-7 0-7 7v4q0 5-5 5q5 0 5 5v4q0 7 7 7"/>
+    <path d="M69 52q7 0 7 7v4q0 5 5 5q-5 0-5 5v4q0 7-7 7"/>
+  </g>
+</svg>

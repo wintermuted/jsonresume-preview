@@ -3,14 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/__resume-preview/favicon.svg" />
     <title>Dashboard | JSON Resume Editor</title>
     <link rel="stylesheet" href="/__resume-preview/dashboard.css" />
     <script type="module" src="/__resume-preview/dashboard.js"></script>
   </head>
   <body>
     <nav class="site-nav" aria-label="JSON Resume Editor">
-      <span class="site-nav-brand">JSON Resume Editor</span>
+      <span class="site-nav-brand">
+        <img src="/__resume-preview/favicon.svg" alt="" width="24" height="24" />
+        JSON Resume Editor
+      </span>
       <ul>
         <li><a href="/">Home</a></li>
         <li><a href="/dashboard" aria-current="page">Dashboard</a></li>
@@ -62,7 +65,7 @@
           <div class="output-links">
             <a
               class="wm-btn wm-btn-primary"
-              href="/long-form.html"
+              href="/resume-long.html"
               aria-label="Preview long-form resume"
               >Preview HTML</a
             >
