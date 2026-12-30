@@ -8,6 +8,9 @@
   border-block-end: 1px solid var(--wm-color-border);
 }
 .site-nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;

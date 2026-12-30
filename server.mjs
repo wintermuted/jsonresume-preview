@@ -31,6 +31,11 @@ export async function startPreview({
     [
       ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
       ["/edit", "text/html", new URL("./dev-preview/editor.html", import.meta.url)],
+      [
+        `${dashboardPrefix}/favicon.svg`,
+        "image/svg+xml",
+        new URL("./dev-preview/favicon.svg", import.meta.url),
+      ],
       ...[
         "dashboard.css",
         "dashboard.js",
