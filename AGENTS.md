@@ -27,11 +27,13 @@
   A private registry mirror can write its own URLs into the lockfile, and CI rejects lockfiles that
   resolve from other registries.
 - The project site's source is `site/`, built by `scripts/build-site.mjs` into `dist/site/` and
-  deployed to a Cloudflare Worker (ADR 0003). It isn't part of the npm package. The usage docs
-  live once, in `dev-preview/docs-content.html` with `dev-preview/docs.css`: the app's `/docs`
-  page and the site's `site/docs/index.html` both include them at `<!-- docs-content -->`. They
-  repeat parts of the README: when the CLI's options or behavior or `startPreview` change, update
-  both. Only `cloudflare-deploy.yml` and the two
+  deployed to a Cloudflare Worker (ADR 0003). It isn't part of the npm package. Content the app
+  and the site share lives once in `dev-preview/`, and a page includes `dev-preview/NAME.html` with
+  `<!-- include NAME -->`: the usage docs in `docs-content.html` (styled by `docs.css`) and the
+  feature list in `features.html` (styled by `product.css`). The docs repeat parts of the README:
+  when the CLI's options or behavior or `startPreview` change, update both. The product's name is
+  JSON Resume Editor; the package and command stay `jsonresume-preview`. Only
+  `cloudflare-deploy.yml` and the two
   `cloudflare-preview*.yml` workflows may use the `cloudflare` environment, and they run only
   Wrangler on CI's site artifact, never `npm ci` or the repository's code.
 

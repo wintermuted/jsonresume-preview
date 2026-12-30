@@ -42,6 +42,7 @@ export async function startPreview({
         "nav.css",
         "pages.css",
         "pages.js",
+        "product.css",
         "json-spans.mjs",
         "live-reload.mjs",
         "resume-schema.mjs",
@@ -72,12 +73,11 @@ export async function startPreview({
           const body = await readFile(file);
           if (type !== "text/html") return body;
           let html = body.toString();
-          // The docs page includes the usage docs it shares with the project site.
-          if (html.includes("<!-- docs-content -->")) {
-            const docs = await readFile(
-              new URL("./dev-preview/docs-content.html", import.meta.url),
-            );
-            html = html.replace("<!-- docs-content -->", () => docs.toString());
+          // Pages include the fragments they share with the project site, such as the docs.
+          const includes = [...html.matchAll(/<!-- include ([a-z-]+) -->/g)];
+          for (const [marker, name] of includes) {
+            const fragment = await readFile(new URL(`./dev-preview/${name}.html`, import.meta.url));
+            html = html.replace(marker, () => fragment.toString());
           }
           return standalone
             ? html.replace('<html lang="en">', '<html lang="en" data-standalone>')
@@ -251,7 +251,7 @@ export async function startPreview({
     refreshSources();
     running = render(current)
       .catch((error) => {
-        server.config.logger.error(`Resume preview: ${error.message}`);
+        server.config.logger.error(`JSON Resume Editor: ${error.message}`);
       })
       .finally(() => {
         running = undefined;
@@ -360,7 +360,7 @@ export async function startPreview({
     await server.listen();
     const [url] = server.resolvedUrls?.local ?? [];
     console.log(
-      `Resume preview\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`,
+      `JSON Resume Editor\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`,
     );
     startRender();
   } catch (error) {

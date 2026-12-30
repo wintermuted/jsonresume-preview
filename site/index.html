@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>JSON Resume Preview | Edit and preview your resume</title>
+    <title>JSON Resume Editor | Edit and preview your resume</title>
     <meta
       name="description"
       content="Edit a JSON Resume file in a form on your own machine, preview it in any installed theme as you type, and save it with a diff."
     />
     <link rel="canonical" href="{{origin}}/" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="JSON Resume Preview" />
-    <meta property="og:title" content="JSON Resume Preview | Edit and preview your resume" />
+    <meta property="og:site_name" content="JSON Resume Editor" />
+    <meta property="og:title" content="JSON Resume Editor | Edit and preview your resume" />
     <meta
       property="og:description"
       content="Edit a JSON Resume file in a form on your own machine, preview it in any installed theme as you type, and save it with a diff."
@@ -22,13 +22,13 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="The JSON Resume Preview editor, with a resume form next to its live preview"
+      content="JSON Resume Editor, with a resume form next to its live preview"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="{{origin}}/images/social.png" />
     <meta
       name="twitter:image:alt"
-      content="The JSON Resume Preview editor, with a resume form next to its live preview"
+      content="JSON Resume Editor, with a resume form next to its live preview"
     />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -40,12 +40,12 @@
         "@graph": [
           {
             "@type": "WebSite",
-            "name": "JSON Resume Preview",
+            "name": "JSON Resume Editor",
             "url": "{{origin}}/"
           },
           {
             "@type": "SoftwareApplication",
-            "name": "JSON Resume Preview",
+            "name": "JSON Resume Editor",
             "url": "{{origin}}/",
             "description": "Edit a JSON Resume file in a form on your own machine, preview it in any installed theme as you type, and save it with a diff.",
             "image": "{{origin}}/images/social.png",
@@ -77,7 +77,7 @@
       <nav class="site-nav" aria-label="Site">
         <a class="site-brand" href="/" aria-current="page">
           <img src="/favicon.svg" alt="" width="24" height="24" />
-          JSON Resume Preview
+          JSON Resume Editor
         </a>
         <ul>
           <li><a href="/docs/">Docs</a></li>
@@ -92,7 +92,7 @@
           <p class="eyebrow">For JSON Resume</p>
           <h1 id="hero-title">Edit your resume and see it as you type</h1>
           <p class="lede">
-            JSON Resume Preview opens your <code>resume.json</code> in a form, renders it with any
+            JSON Resume Editor opens your <code>resume.json</code> in a form, renders it with any
             installed <a href="https://jsonresume.org/themes/">JSON Resume theme</a> next to the
             form, and saves your changes back to the file. It runs on your machine, and nothing is
             uploaded.
@@ -119,54 +119,7 @@
         />
       </figure>
 
-      <section class="features" aria-labelledby="features-title">
-        <h2 id="features-title">What it does</h2>
-        <ul class="feature-list">
-          <li>
-            <h3>A form for every section</h3>
-            <p>
-              Edit basics, work, education, skills and the rest of the
-              <a href="https://jsonresume.org/schema">JSON Resume schema</a> without hand-writing
-              JSON. Add a missing section in one click, in the schema's order.
-            </p>
-          </li>
-          <li>
-            <h3>A live preview in any theme</h3>
-            <p>
-              The preview updates before you save and keeps its scroll position. Switch between
-              Pico, Even, Wintermuted and any other theme installed next to your resume.
-            </p>
-          </li>
-          <li>
-            <h3>Form, JSON and preview side by side</h3>
-            <p>
-              On wide screens, see the JSON that Save will write and the rendered resume next to the
-              form, and drag the dividers to size each pane.
-            </p>
-          </li>
-          <li>
-            <h3>Saves you can check</h3>
-            <p>
-              Review a diff before you save. If the file changed on disk while you were editing, the
-              editor shows the conflict instead of overwriting it.
-            </p>
-          </li>
-          <li>
-            <h3>Stays on your machine</h3>
-            <p>
-              The server listens on your computer only, and themes render in a sandboxed frame that
-              can't read or save your files.
-            </p>
-          </li>
-          <li>
-            <h3>Part of your own build</h3>
-            <p>
-              Import <code>startPreview</code> to put the editor and preview in front of a resume
-              build of your own, with your renderer and your themes.
-            </p>
-          </li>
-        </ul>
-      </section>
+      <!-- include features -->
 
       <section class="cta" aria-labelledby="cta-title">
         <h2 id="cta-title">Get started</h2>

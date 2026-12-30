@@ -4,14 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="data:," />
-    <title>Resume preview</title>
+    <title>JSON Resume Editor</title>
     <link rel="stylesheet" href="/__resume-preview/pages.css" />
     <script type="module" src="/__resume-preview/pages.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to the content</a>
-    <nav class="site-nav" aria-label="Resume preview">
-      <span class="site-nav-brand">Resume preview</span>
+    <nav class="site-nav" aria-label="JSON Resume Editor">
+      <span class="site-nav-brand">JSON Resume Editor</span>
       <ul>
         <li><a href="/" aria-current="page">Home</a></li>
         <li><a href="/dashboard">Dashboard</a></li>
@@ -21,50 +21,29 @@
     </nav>
 
     <main id="main" class="home">
-      <header>
-        <h1>Resume preview</h1>
-        <p>
-          Edit your JSON Resume in a form, see it rendered with a theme as you type, and save it
-          back to the file. Everything runs on this computer.
+      <section class="home-hero" aria-labelledby="hero-title">
+        <p class="eyebrow">For JSON Resume</p>
+        <h1 id="hero-title">Edit your resume and see it as you type</h1>
+        <p class="lede">
+          JSON Resume Editor opens your <code>resume.json</code> in a form, renders it with any
+          installed <a href="https://jsonresume.org/themes/">JSON Resume theme</a> next to the form,
+          and saves your changes back to the file. It runs on this computer, and nothing is
+          uploaded.
         </p>
-      </header>
-
-      <section class="home-status" aria-labelledby="status-title">
-        <div class="home-status-heading">
-          <h2 id="status-title">Your resume</h2>
-          <a id="build-status" class="wm-badge" href="/dashboard">Connecting</a>
+        <div class="actions">
+          <a class="wm-btn wm-btn-primary" href="/edit">Open the editor</a>
+          <a class="wm-btn" href="/docs">Read the docs</a>
         </div>
-        <ul id="home-files" class="home-files" aria-live="polite"></ul>
-        <p id="connection-status" role="status"></p>
-        <noscript>Enable JavaScript to see your files and the render status.</noscript>
       </section>
 
-      <ul class="home-links">
-        <li>
-          <a href="/edit">
-            <span class="home-link-title">Edit data</span>
-            <span>Change your resume in a form, with its JSON and a live preview beside it.</span>
-          </a>
-        </li>
-        <li id="rendered-link" hidden>
-          <a href="/long-form.html">
-            <span class="home-link-title">Rendered resume</span>
-            <span>Open the HTML your theme renders from the saved file.</span>
-          </a>
-        </li>
-        <li>
-          <a href="/dashboard">
-            <span class="home-link-title">Dashboard</span>
-            <span>Check the render status and errors, and see what's in each file.</span>
-          </a>
-        </li>
-        <li>
-          <a href="/docs">
-            <span class="home-link-title">Docs</span>
-            <span>Learn to add sections, save, switch themes and arrange the panes.</span>
-          </a>
-        </li>
-      </ul>
+      <!-- include features -->
     </main>
+
+    <footer class="home-footer">
+      <p>
+        Made by <a href="https://jnyeholt.io/">Wintermuted</a>. Open source under the ISC license on
+        <a href="https://github.com/wintermuted/jsonresume-preview">GitHub</a>.
+      </p>
+    </footer>
   </body>
 </html>

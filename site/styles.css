@@ -2,6 +2,7 @@
 @import "./theme/base.css";
 @import "./theme/button.css";
 @import "./docs.css";
+@import "./product.css";
 
 :root {
   color-scheme: light;
@@ -145,11 +146,6 @@ pre {
 .site-footer p {
   margin: 0;
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
 
 /* Landing page */
 .hero,
@@ -165,25 +161,11 @@ pre {
   gap: 2rem;
   padding-block: 4.5rem 2.5rem;
 }
-.eyebrow {
-  margin: 0 0 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--wm-color-accent);
-}
 .hero h1 {
   max-width: 18ch;
   margin: 0;
   font-size: clamp(2.3rem, 5vw, 3.6rem);
   letter-spacing: -0.02em;
-}
-.lede {
-  max-width: 62ch;
-  margin: 1.25rem 0 1.75rem;
-  font-size: 1.15rem;
-  color: var(--wm-color-text-secondary);
 }
 .install {
   max-width: 46rem;
@@ -206,32 +188,9 @@ pre {
   border-radius: var(--wm-radius-lg);
   box-shadow: var(--wm-shadow-soft);
 }
-.features h2,
 .cta h2 {
   margin: 0 0 1.5rem;
   font-size: 1.75rem;
-}
-.feature-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
-  gap: 1rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.feature-list li {
-  padding: 1.25rem 1.35rem;
-  background: var(--wm-color-surface-solid);
-  border: 1px solid var(--wm-color-border);
-  border-radius: var(--wm-radius-md);
-}
-.feature-list h3 {
-  margin: 0 0 0.5rem;
-  font-size: 1.05rem;
-}
-.feature-list p {
-  margin: 0;
-  color: var(--wm-color-text-secondary);
 }
 .cta {
   margin-block-start: 4rem;

@@ -9,9 +9,10 @@ import { promisify } from "node:util";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const source = path.join(repo, "site");
-// The usage docs are shared with the local app's /docs page, so they live in dev-preview/.
-const docsContent = path.join(repo, "dev-preview", "docs-content.html");
-const docsStyles = path.join(repo, "dev-preview", "docs.css");
+// Pages share fragments, such as the usage docs, and their styles with the local app, so those
+// live in dev-preview/. A page includes dev-preview/NAME.html with <!-- include NAME -->.
+const sharedStyles = ["docs.css", "product.css"];
+const includePattern = /<!-- include ([a-z-]+) -->/g;
 export const defaultSiteUrl = "https://jsonresume-preview.jnyeholt.io/";
 const themeFiles = ["tokens.css", "base.css", "components/button.css"];
 const templated = new Set([".html", ".txt"]);
@@ -90,23 +91,26 @@ export async function buildSite({
       path.join(outDir, "theme", path.posix.basename(file)),
     );
   }
-  await cp(docsStyles, path.join(outDir, "docs.css"));
-  const docs = await readFile(docsContent, "utf8");
+  for (const file of sharedStyles) {
+    await cp(path.join(repo, "dev-preview", file), path.join(outDir, file));
+  }
 
   const pages = [];
   for (const file of await listFiles(source)) {
     if (!templated.has(path.extname(file))) continue;
     const target = path.join(outDir, file);
-    const template = await readFile(target, "utf8");
-    const includesDocs = template.includes("<!-- docs-content -->");
-    const text = template
-      .replace("<!-- docs-content -->", () => docs)
-      .replaceAll("{{origin}}", origin);
+    let text = await readFile(target, "utf8");
+    const includes = [...text.matchAll(includePattern)].map(([, name]) => name);
+    for (const name of includes) {
+      const fragment = await readFile(path.join(repo, "dev-preview", `${name}.html`), "utf8");
+      text = text.replace(`<!-- include ${name} -->`, () => fragment);
+    }
+    text = text.replaceAll("{{origin}}", origin);
     const leftover = text.match(/\{\{[^}]*\}\}/);
     if (leftover) throw new Error(`site/${file} has an unknown placeholder, ${leftover[0]}.`);
     await writeFile(target, text);
     if (file.endsWith(".html") && isIndexable(text)) {
-      const sources = [`site/${file}`, ...(includesDocs ? ["dev-preview/docs-content.html"] : [])];
+      const sources = [`site/${file}`, ...includes.map((name) => `dev-preview/${name}.html`)];
       pages.push({ file, loc: `${origin}${pagePath(file)}`, lastmod: await lastModified(sources) });
     }
   }

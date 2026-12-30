@@ -62,7 +62,7 @@ if (values.help) {
       renderPreview: ({ documents, theme }) => renderWith(theme, documents.resume),
     });
   } catch (error) {
-    console.error(`Resume preview: ${error.message}`);
+    console.error(`JSON Resume Editor: ${error.message}`);
     process.exitCode = 1;
   }
 }

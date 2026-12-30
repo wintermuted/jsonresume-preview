@@ -96,7 +96,7 @@ describe("each indexable page", () => {
       assert.equal(attribute(html, ["meta", "property", "og:title"]), title);
       assert.equal(attribute(html, ["meta", "property", "og:description"]), description);
       assert.equal(attribute(html, ["meta", "property", "og:type"]), "website");
-      assert.equal(attribute(html, ["meta", "property", "og:site_name"]), "JSON Resume Preview");
+      assert.equal(attribute(html, ["meta", "property", "og:site_name"]), "JSON Resume Editor");
       assert.equal(
         attribute(html, ["meta", "property", "og:image"]),
         `${built.origin}/images/social.png`,
@@ -121,9 +121,18 @@ test("the docs page includes the usage docs shared with the local app", async ()
     "utf8",
   );
   assert.ok(html.includes(shared.trim()));
-  assert.doesNotMatch(html, /<!-- docs-content -->/);
+  assert.doesNotMatch(html, /<!-- include /);
   assert.match(await read("styles.css"), /@import "\.\/docs\.css";/);
   assert.ok(await read("docs.css"));
+});
+
+test("the landing page includes the feature list shared with the local home page", async () => {
+  const html = await read("index.html");
+  const shared = await readFile(new URL("../dev-preview/features.html", import.meta.url), "utf8");
+  assert.ok(html.includes(shared.trim()));
+  assert.doesNotMatch(html, /<!-- include /);
+  assert.match(await read("styles.css"), /@import "\.\/product\.css";/);
+  assert.ok(await read("product.css"));
 });
 
 test("the landing page's structured data matches the page", async () => {
