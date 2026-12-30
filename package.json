@@ -2,6 +2,7 @@
   "name": "@wintermuted/jsonresume-preview",
   "version": "0.1.0",
   "description": "A local editor and live preview for JSON Resume",
+  "homepage": "https://jsonresume-preview.jnyeholt.io/",
   "license": "ISC",
   "repository": "github:wintermuted/jsonresume-preview",
   "bin": {
@@ -20,9 +21,11 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test dev-preview/*.test.mjs",
+    "test": "node --test dev-preview/*.test.mjs scripts/*.test.mjs",
     "dev": "node --watch cli.mjs --dev example.json",
     "build": "npm pack --dry-run",
+    "site:build": "node scripts/build-site.mjs",
+    "site:dev": "npm run site:build && wrangler dev",
     "lockfile:normalize": "node scripts/lockfile-registry.mjs",
     "lockfile:check": "node scripts/lockfile-registry.mjs --check"
   },
@@ -37,7 +40,8 @@
     "@types/node": "^24.19.5",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
-    "typescript": "~7.1.2"
+    "typescript": "~7.1.2",
+    "wrangler": "^4.177.0"
   },
   "engines": {
     "node": ">=24"
@@ -45,6 +49,7 @@
   "allowScripts": {
     "core-js": false,
     "esbuild": true,
-    "fsevents": false
+    "fsevents": false,
+    "workerd": false
   }
 }

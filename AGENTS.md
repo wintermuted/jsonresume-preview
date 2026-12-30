@@ -24,6 +24,28 @@
 - After any `npm install` or dependency change, run `npm run lockfile:normalize` before committing.
   A private registry mirror can write its own URLs into the lockfile, and CI rejects lockfiles that
   resolve from other registries.
+- The project site's source is `site/`, built by `scripts/build-site.mjs` into `dist/site/` and
+  deployed to a Cloudflare Worker (ADR 0003). It isn't part of the npm package. The docs page,
+  `site/docs/index.html`, repeats parts of the README: when the CLI's options or behavior or
+  `startPreview` change, update both. Only `cloudflare-deploy.yml` and the two
+  `cloudflare-preview*.yml` workflows may use the `cloudflare` environment, and they run only
+  Wrangler on CI's site artifact, never `npm ci` or the repository's code.
+
+<!-- Begin search instruction snippet -->
+
+## Search engines
+
+This repo's site follows the wintermuted search standard, described in `search/STANDARD.md` in wintermuted/corpo.
+
+- When you add, rename or remove a page, decide whether search engines may index it. Landing, feature and help pages and the accessibility statement are indexable. Views of a person's own data, share links that carry state, the not-found view and Storybook aren't.
+- Give every indexable page, in the HTML the server sends, its own title (15–60 characters) and description (70–160), a `rel=canonical` equal to its sitemap URL, Open Graph and X card tags with an absolute 1200×630 image and alt text, and `<html lang>`. Don't leave any of these to a script.
+- Mark every other page `<meta name="robots" content="noindex">`, or give it the canonical URL of the clean page. Don't use `Disallow` in `robots.txt` to keep a page out of search results.
+- The build generates `sitemap.xml` from the site's pages. Don't edit it by hand, and don't use the build date as `lastmod`.
+- Take the site's title and description from the messaging kit, `docs/product/messaging.md` in wintermuted/corpo. If you change one here, change the kit too. Don't add ratings, reviews, user counts or download counts to the structured data.
+- Keep `robots.txt`'s `Content-Signal` line as the standard gives it, and don't block a crawler, unless the owner changes the policy.
+- Keep the `workers.dev` rule in `_headers`, which keeps previews out of search results.
+
+<!-- End search instruction snippet -->
 
 <!-- Begin ADR instruction snippet -->
 

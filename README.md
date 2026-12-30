@@ -4,6 +4,9 @@ A local editor and live HTML preview for [JSON Resume](https://jsonresume.org/).
 The server listens on loopback only. Edits are saved to the JSON file you pass
 in, with a diff preview and a conflict check if it changed on disk.
 
+The [project site](https://jsonresume-preview.jnyeholt.io/) has an overview and
+the full [usage docs](https://jsonresume-preview.jnyeholt.io/docs/).
+
 ## Run it
 
 Use Node.js 24 or later and npm:
@@ -68,6 +71,27 @@ changing dependencies, run `npm run lockfile:normalize` so the lockfile
 resolves from the public npm registry. Agent guidance is in
 [AGENTS.md](AGENTS.md), and architecture decisions are in
 [docs/adr](docs/adr/README.md).
+
+### Project site
+
+The [project site](https://jsonresume-preview.jnyeholt.io/) is in `site/`: a
+landing page, the usage docs at `/docs/` and a 404 page, styled with the
+Wintermuted UI theme. `npm run site:build` builds it into `dist/site/` and
+generates `sitemap.xml`; `npm run site:dev` builds it and serves it with
+`wrangler dev` at `http://localhost:8787`, with the same headers and 404
+handling as production. Rerun the build to see changes. The site follows
+corpo's [search standard](https://github.com/wintermuted/corpo/blob/main/search/STANDARD.md),
+and `scripts/build-site.test.mjs` checks each page's title, description,
+canonical URL and social tags.
+
+CI builds the site on every run. After CI passes on `main`, `cloudflare-deploy.yml`
+deploys it to a Cloudflare Worker, and each pull request gets a preview on
+`workers.dev`, as [ADR 0003](docs/adr/0003-host-the-project-site-on-a-cloudflare-worker.md)
+describes. The docs page repeats parts of this README, so update both when the
+CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
+are of the editor with the Wintermuted theme, taken at 1440×810 and 1200×630.
+
+### Use a development checkout elsewhere
 
 To use a development checkout
 from another repo, run `npm link --no-save <path-to-jsonresume-preview>` from
