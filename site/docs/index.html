@@ -249,6 +249,15 @@
             <a href="https://github.com/wintermuted/cv">wintermuted/cv</a>
             uses it with its own renderer and PDF and Word outputs.
           </p>
+          <p>
+            The CLI writes long-form HTML as <code>resume-long.html</code> and serves it at
+            <code>/resume-long.html</code>. Custom <code>renderOutput</code> integrations should
+            write that same filename into the supplied output directory. If a render generation
+            contains <code>long-form.html</code> but not <code>resume-long.html</code>,
+            <code>startPreview</code> serves it at <code>/resume-long.html</code> and logs a
+            deprecation warning once per server run. <code>/long-form.html</code> still returns 404.
+            Short-form HTML and PDF and Word downloads keep their existing filenames.
+          </p>
           <pre><code>import { startPreview } from "@wintermuted/jsonresume-preview";</code></pre>
           <p>For the editor's Preview pane, it takes three optional settings:</p>
           <dl class="options">
