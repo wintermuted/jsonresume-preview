@@ -1,0 +1,118 @@
+/* Layout and typography for the usage docs in docs-content.html. The local app's /docs page and
+   the project site's /docs/ page both use it. It relies on the Wintermuted UI tokens. */
+
+.docs-layout {
+  display: grid;
+  gap: 2rem;
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding: 2.5rem 1.5rem 0;
+}
+.docs-toc h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wm-color-text-muted);
+}
+.docs-toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.docs-toc a {
+  display: block;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.92rem;
+  color: var(--wm-color-text-secondary);
+  text-decoration: none;
+  border-inline-start: 2px solid var(--wm-color-border);
+}
+.docs-toc a:hover {
+  color: var(--wm-color-text);
+  border-inline-start-color: var(--wm-color-accent);
+}
+
+.docs {
+  min-width: 0;
+  max-width: 46rem;
+}
+.docs h1 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  line-height: 1.2;
+}
+.docs .lede {
+  max-width: 62ch;
+  margin: 1rem 0 0;
+  font-size: 1.15rem;
+  color: var(--wm-color-text-secondary);
+}
+.docs section {
+  scroll-margin-top: 5rem;
+  padding-block-start: 2.5rem;
+}
+.docs h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+.docs p,
+.docs ul,
+.docs pre,
+.docs dl {
+  margin: 0 0 1rem;
+}
+.docs li + li {
+  margin-block-start: 0.35rem;
+}
+.docs :is(code, kbd, pre) {
+  font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.88em;
+}
+.docs :not(pre) > code,
+.docs kbd {
+  padding: 0.1em 0.35em;
+  background: var(--wm-color-surface-strong);
+  border-radius: var(--wm-radius-xs);
+}
+.docs kbd {
+  border: 1px solid var(--wm-color-border);
+  border-block-end-width: 2px;
+}
+.docs pre {
+  padding: 1rem 1.25rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--wm-color-surface-solid);
+  border: 1px solid var(--wm-color-border);
+  border-radius: var(--wm-radius-md);
+}
+.docs .options dt {
+  font-weight: 650;
+}
+.docs .options dd {
+  margin: 0.15rem 0 0.9rem;
+  color: var(--wm-color-text-secondary);
+}
+.docs .note {
+  padding: 0.75rem 1rem;
+  background: var(--wm-color-warning-soft);
+  border: 1px solid var(--wm-color-warning-border);
+  border-radius: var(--wm-radius-sm);
+}
+
+@media (min-width: 60rem) {
+  .docs-layout {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .docs-toc {
+    position: sticky;
+    top: 5rem;
+    align-self: start;
+  }
+}

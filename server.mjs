@@ -40,8 +40,10 @@ export async function startPreview({
   let activeTheme = initialTheme ?? themes[0]?.id;
   const dashboardFiles = await Promise.all(
     [
-      ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
+      ["/", "text/html", new URL("./dev-preview/home.html", import.meta.url)],
+      ["/dashboard", "text/html", new URL("./dev-preview/dashboard.html", import.meta.url)],
       ["/edit", "text/html", new URL("./dev-preview/editor.html", import.meta.url)],
+      ["/docs", "text/html", new URL("./dev-preview/docs.html", import.meta.url)],
       [
         `${dashboardPrefix}/favicon.svg`,
         "image/svg+xml",
@@ -50,9 +52,13 @@ export async function startPreview({
       ...[
         "dashboard.css",
         "dashboard.js",
+        "docs.css",
         "editor.css",
         "editor.js",
         "nav.css",
+        "pages.css",
+        "pages.js",
+        "product.css",
         "json-spans.mjs",
         "live-reload.mjs",
         "resume-schema.mjs",
@@ -81,9 +87,17 @@ export async function startPreview({
       ]) => {
         const read = async () => {
           const body = await readFile(file);
-          return standalone && type === "text/html"
-            ? body.toString().replace('<html lang="en">', '<html lang="en" data-standalone>')
-            : body;
+          if (type !== "text/html") return body;
+          let html = body.toString();
+          // Pages include the fragments they share with the project site, such as the docs.
+          const includes = [...html.matchAll(/<!-- include ([a-z-]+) -->/g)];
+          for (const [marker, name] of includes) {
+            const fragment = await readFile(new URL(`./dev-preview/${name}.html`, import.meta.url));
+            html = html.replace(marker, () => fragment.toString());
+          }
+          return standalone
+            ? html.replace('<html lang="en">', '<html lang="en" data-standalone>')
+            : html;
         };
         // Outside dev mode, read each file once at startup.
         const body = dev ? undefined : await read();
@@ -193,7 +207,7 @@ export async function startPreview({
       });
       response.end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Output not available</title>
   <script type="module" src="/@vite/client"></script>
-  <h1>Output not available yet</h1><p><a href="/">Check compilation status</a></p></html>`);
+  <h1>Output not available yet</h1><p><a href="/dashboard">Check the render status</a></p></html>`);
       return;
     }
     const outputUrl =
@@ -269,7 +283,7 @@ export async function startPreview({
     refreshSources();
     running = render(current)
       .catch((error) => {
-        server.config.logger.error(`Resume preview: ${error.message}`);
+        server.config.logger.error(`JSON Resume Editor: ${error.message}`);
       })
       .finally(() => {
         running = undefined;
@@ -378,7 +392,7 @@ export async function startPreview({
     await server.listen();
     const [url] = server.resolvedUrls?.local ?? [];
     console.log(
-      `Resume preview\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`,
+      `JSON Resume Editor\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`,
     );
     startRender();
   } catch (error) {

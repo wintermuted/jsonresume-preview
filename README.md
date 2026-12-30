@@ -1,6 +1,8 @@
-# <img src="dev-preview/favicon.svg" alt="" width="32" height="32" /> JSON Resume Preview
+# <img src="dev-preview/favicon.svg" alt="" width="32" height="32" /> JSON Resume Editor
 
-A local editor and live HTML preview for [JSON Resume](https://jsonresume.org/).
+A local editor and live HTML preview for [JSON Resume](https://jsonresume.org/),
+published as the `@wintermuted/jsonresume-preview` package with the
+`jsonresume-preview` command.
 The server listens on loopback only. Edits are saved to the JSON file you pass
 in, with a diff preview and a conflict check if it changed on disk.
 
@@ -16,8 +18,10 @@ npx --package github:wintermuted/jsonresume-preview jsonresume-preview ./resume.
 ```
 
 Or clone the repository, run `npm ci`, and try the fictional example with
-`node cli.mjs example.json`. Open the URL printed in the terminal, then select
-**Edit data**. Stop the server with Ctrl+C.
+`node cli.mjs example.json`. Open the URL printed in the terminal. The home page
+introduces the editor and links to **Dashboard** (`/dashboard`), **Edit data**
+(`/edit`) and **Docs** (`/docs`), which are also in the bar at the top of every
+page. Stop the server with Ctrl+C.
 
 The editor shows the sections already in your resume. To add another section
 from the [JSON Resume schema](https://jsonresume.org/schema), such as Education,
@@ -87,8 +91,12 @@ canonical URL and social tags.
 CI builds the site on every run. After CI passes on `main`, `cloudflare-deploy.yml`
 deploys it to a Cloudflare Worker, and each pull request gets a preview on
 `workers.dev`, as [ADR 0003](docs/adr/0003-host-the-project-site-on-a-cloudflare-worker.md)
-describes. The docs page repeats parts of this README, so update both when the
-CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
+describes. The app and the site share some content, kept in `dev-preview/`:
+a page includes `dev-preview/NAME.html` with `<!-- include NAME -->`. The usage
+docs live in `docs-content.html`, styled by `docs.css`, and the feature list on
+the home and landing pages lives in `features.html`, styled with the rest of the
+product introduction by `product.css`. Edit them there. The docs repeat parts
+of this README, so update both when the CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
 are of the editor with the Wintermuted theme, taken at 1440×810 and 1200×630.
 The [Theme Stack SVG](dev-preview/favicon.svg) is shared by the local app and
 the site. If it changes, regenerate the site's 180×180 `apple-touch-icon.png`

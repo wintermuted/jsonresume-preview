@@ -67,7 +67,7 @@ test("the CLI serves long-form HTML only at /resume-long.html", { timeout: 15_00
   const legacy = await fetch(new URL("long-form.html", url));
   assert.equal(legacy.status, 404);
   await legacy.text();
-  const dashboard = await fetch(url);
+  const dashboard = await fetch(new URL("dashboard", url));
   assert.match(await dashboard.text(), /href="\/resume-long\.html"/);
   const editor = await fetch(new URL("__resume-preview/editor.js", url));
   assert.match(await editor.text(), /fetch\("\/resume-long\.html"/);

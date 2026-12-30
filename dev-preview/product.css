@@ -1,0 +1,49 @@
+/* The product introduction shared by the local home page and the project site's landing page. */
+
+.eyebrow {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--wm-color-accent);
+}
+.lede {
+  max-width: 62ch;
+  margin: 1.25rem 0 1.75rem;
+  font-size: 1.15rem;
+  color: var(--wm-color-text-secondary);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.features h2 {
+  margin: 0 0 1.5rem;
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.feature-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.feature-list li {
+  padding: 1.25rem 1.35rem;
+  background: var(--wm-color-surface-solid);
+  border: 1px solid var(--wm-color-border);
+  border-radius: var(--wm-radius-md);
+}
+.feature-list h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+.feature-list p {
+  margin: 0;
+  color: var(--wm-color-text-secondary);
+}

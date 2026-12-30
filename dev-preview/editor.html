@@ -4,20 +4,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/svg+xml" href="/__resume-preview/favicon.svg" />
-    <title>Edit resume data</title>
+    <title>Edit data | JSON Resume Editor</title>
     <link rel="stylesheet" href="/__resume-preview/editor.css" />
     <script type="module" src="/__resume-preview/editor.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#editor-form">Skip to the form</a>
-    <nav class="site-nav" aria-label="Resume preview">
+    <nav class="site-nav" aria-label="JSON Resume Editor">
       <span class="site-nav-brand">
         <img src="/__resume-preview/favicon.svg" alt="" width="24" height="24" />
-        Resume preview
+        JSON Resume Editor
       </span>
       <ul>
-        <li><a href="/">Dashboard</a></li>
+        <li><a href="/">Home</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
         <li><a href="/edit" aria-current="page">Edit data</a></li>
+        <li><a href="/docs">Docs</a></li>
       </ul>
     </nav>
     <header class="editor-bar">
@@ -49,7 +51,7 @@
       <div class="bar-status">
         <p id="save-status" role="status">Loading...</p>
         <p id="build-line">
-          <a id="build-status" class="wm-badge" href="/">Connecting</a>
+          <a id="build-status" class="wm-badge" href="/dashboard">Connecting</a>
           <span id="build-message"></span>
         </p>
       </div>

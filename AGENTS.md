@@ -4,8 +4,10 @@
   export that serve a local JSON Resume editor and preview with Vite. Keep the public surface in
   `cli.mjs` and `server.mjs` stable, and keep the package's `files` list in step with what it needs
   at runtime.
-- The code is plain ES modules. `dev-preview/*.mjs` runs in Node; `dev-preview/dashboard.js` and
-  `dev-preview/editor.js` run in the browser and are served as-is, with no bundling step.
+- The code is plain ES modules. `dev-preview/*.mjs` runs in Node; `dev-preview/dashboard.js`,
+  `dev-preview/editor.js` and `dev-preview/pages.js` run in the browser and are served as-is, with
+  no bundling step. The app's pages are `/` (home), `/dashboard`, `/edit` and `/docs`; a new
+  browser file must also be added to the asset list in `server.mjs`.
 - The preview server listens on loopback only, and the documents API accepts only same-origin
   loopback JSON writes. Don't widen either without an ADR.
 - The editor's Preview pane shows theme HTML in an `iframe` sandbox without `allow-same-origin`,
@@ -25,9 +27,13 @@
   A private registry mirror can write its own URLs into the lockfile, and CI rejects lockfiles that
   resolve from other registries.
 - The project site's source is `site/`, built by `scripts/build-site.mjs` into `dist/site/` and
-  deployed to a Cloudflare Worker (ADR 0003). It isn't part of the npm package. The docs page,
-  `site/docs/index.html`, repeats parts of the README: when the CLI's options or behavior or
-  `startPreview` change, update both. Only `cloudflare-deploy.yml` and the two
+  deployed to a Cloudflare Worker (ADR 0003). It isn't part of the npm package. Content the app
+  and the site share lives once in `dev-preview/`, and a page includes `dev-preview/NAME.html` with
+  `<!-- include NAME -->`: the usage docs in `docs-content.html` (styled by `docs.css`) and the
+  feature list in `features.html` (styled by `product.css`). The docs repeat parts of the README:
+  when the CLI's options or behavior or `startPreview` change, update both. The product's name is
+  JSON Resume Editor; the package and command stay `jsonresume-preview`. Only
+  `cloudflare-deploy.yml` and the two
   `cloudflare-preview*.yml` workflows may use the `cloudflare` environment, and they run only
   Wrangler on CI's site artifact, never `npm ci` or the repository's code.
 
