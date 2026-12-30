@@ -1,0 +1,118 @@
+# Deploys the site CI built for a push to main to https://jsonresume-preview.jnyeholt.io/, from
+# corpo's hosting template; see corpo ADR 0008, this repository's ADR 0003 and
+# https://github.com/wintermuted/corpo/blob/main/hosting/README.md
+#
+# It runs from the default branch after CI, so it can use the `cloudflare` environment, which only
+# the default branch can read. The deploy job runs only Wrangler on the site artifact CI
+# uploaded: no npm ci, no scripts and no code from the repository.
+name: Cloudflare deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  cloudflare:
+    if: >-
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    environment:
+      name: cloudflare
+      url: https://jsonresume-preview.jnyeholt.io/
+    # Deploys run one at a time, and each push's deploy waits its turn instead of replacing the
+    # one already waiting.
+    concurrency:
+      group: cloudflare
+      cancel-in-progress: false
+      queue: max
+    outputs:
+      deployed: ${{ steps.current.outputs.current }}
+    steps:
+      - name: Check the CI run built main's head and is its latest attempt
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          head="$(gh api "repos/$REPO/commits/main" --jq .sha)"
+          attempt="$(gh run view "$RUN_ID" --repo "$REPO" --json attempt --jq .attempt)"
+          if [ "$head" != "$SHA" ]; then
+            echo "::notice::Not deploying: main is now at $head."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          elif [ "$attempt" != "$RUN_ATTEMPT" ]; then
+            echo "::notice::Not deploying: attempt $attempt of the CI run replaces attempt $RUN_ATTEMPT."
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.current.outputs.current == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            wrangler.jsonc
+            package-lock.json
+            .nvmrc
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - if: steps.current.outputs.current == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+      - name: Download the site the CI run built
+        if: steps.current.outputs.current == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: site
+          path: dist/site # assets.directory in wrangler.jsonc.
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Deploy with the Wrangler version the lockfile pins
+        if: steps.current.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          version="$(node -p "require('./package-lock.json').packages['node_modules/wrangler'].version")"
+          npx --yes "wrangler@$version" deploy
+
+  # Checks that the address serves the site after a deploy. It has no token and only reads the
+  # public site.
+  cloudflare-health:
+    needs: cloudflare
+    if: ${{ !cancelled() && needs.cloudflare.result == 'success' && needs.cloudflare.outputs.deployed == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Check the pages, robots.txt and the sitemap
+        run: |
+          check() {
+            url="https://jsonresume-preview.jnyeholt.io/$1"
+            for attempt in 1 2 3 4 5; do
+              status="$(curl -s -o response -w "%{http_code}" -L "$url" || true)"
+              echo "$url, attempt $attempt: HTTP $status"
+              if [ "$status" = "200" ] && grep -qF -- "$2" response; then
+                return 0
+              fi
+              sleep 10
+            done
+            echo "::error::$url didn't return 200 with $2."
+            return 1
+          }
+          check "" 'property="og:url" content="https://jsonresume-preview.jnyeholt.io/"'
+          check docs/ 'rel="canonical" href="https://jsonresume-preview.jnyeholt.io/docs/"'
+          check robots.txt 'Sitemap: https://jsonresume-preview.jnyeholt.io/sitemap.xml'
+          check sitemap.xml '<loc>https://jsonresume-preview.jnyeholt.io/docs/</loc>'

@@ -1,0 +1,30 @@
+// Cloudflare Worker configuration for the project site, from corpo's hosting template.
+// It follows corpo ADR 0008 and the move runbook:
+// https://github.com/wintermuted/corpo/blob/main/hosting/README.md
+// Wrangler 4.135.0 or later reads this file.
+// Don't add "main" or "build". The deploy and preview jobs hold an account-wide Cloudflare
+// token, so they run only Wrangler on the site CI built, never code from the repository.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The Worker's name, the same as the repository's.
+  "name": "jsonresume-preview",
+  // The day this file was copied. Static assets don't depend on it, but Wrangler requires one.
+  "compatibility_date": "2026-12-29",
+  "assets": {
+    // The folder `npm run site:build` writes, and the deploy job downloads the site into.
+    "directory": "./dist/site",
+    // Unknown pages get site/404.html with a 404.
+    "not_found_handling": "404-page",
+    // Cloudflare's default: docs/index.html is served at /docs/.
+    "html_handling": "auto-trailing-slash",
+  },
+  // Production is served only at https://jsonresume-preview.jnyeholt.io/.
+  "routes": [{ "pattern": "jsonresume-preview.jnyeholt.io", "custom_domain": true }],
+  "workers_dev": false,
+  // Pull request previews are served only on workers.dev, at
+  // pr-<number>-jsonresume-preview.wintermuted.workers.dev. Never add a jnyeholt.io preview
+  // domain.
+  "preview_urls": true,
+  // Worker Previews need this block. A static site has no variables or bindings, so it's empty.
+  "previews": {},
+}

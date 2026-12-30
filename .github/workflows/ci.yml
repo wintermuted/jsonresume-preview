@@ -41,13 +41,37 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Builds the project site in site/ for https://jsonresume-preview.jnyeholt.io/ and uploads it for
+  # cloudflare-deploy.yml and cloudflare-preview.yml. The full history gives sitemap.xml each
+  # page's real lastmod date.
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run site:build
+        env:
+          SITE_URL: https://jsonresume-preview.jnyeholt.io/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: site
+          path: dist/site
+          if-no-files-found: error
+
   # The one check to require on the default branch. List every other job in `needs`; a job
   # skipped by path still passes. It checks results with the runner's jq, so it needs no
   # checkout or Node setup.
   ci:
     name: CI
     if: always()
-    needs: [quality, lowest-node]
+    needs: [quality, lowest-node, site]
     runs-on: ubuntu-latest
     steps:
       - name: Require every job to succeed or be skipped
