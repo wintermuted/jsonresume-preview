@@ -114,6 +114,18 @@ describe("each indexable page", () => {
   }
 });
 
+test("the docs page includes the usage docs shared with the local app", async () => {
+  const html = await read("docs/index.html");
+  const shared = await readFile(
+    new URL("../dev-preview/docs-content.html", import.meta.url),
+    "utf8",
+  );
+  assert.ok(html.includes(shared.trim()));
+  assert.doesNotMatch(html, /<!-- docs-content -->/);
+  assert.match(await read("styles.css"), /@import "\.\/docs\.css";/);
+  assert.ok(await read("docs.css"));
+});
+
 test("the landing page's structured data matches the page", async () => {
   const html = await read("index.html");
   const json = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1];

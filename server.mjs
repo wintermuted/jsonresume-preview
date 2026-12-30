@@ -29,14 +29,19 @@ export async function startPreview({
   let activeTheme = initialTheme ?? themes[0]?.id;
   const dashboardFiles = await Promise.all(
     [
-      ["/", "text/html", new URL("./dev-preview/index.html", import.meta.url)],
+      ["/", "text/html", new URL("./dev-preview/home.html", import.meta.url)],
+      ["/dashboard", "text/html", new URL("./dev-preview/dashboard.html", import.meta.url)],
       ["/edit", "text/html", new URL("./dev-preview/editor.html", import.meta.url)],
+      ["/docs", "text/html", new URL("./dev-preview/docs.html", import.meta.url)],
       ...[
         "dashboard.css",
         "dashboard.js",
+        "docs.css",
         "editor.css",
         "editor.js",
         "nav.css",
+        "pages.css",
+        "pages.js",
         "json-spans.mjs",
         "live-reload.mjs",
         "resume-schema.mjs",
@@ -65,9 +70,18 @@ export async function startPreview({
       ]) => {
         const read = async () => {
           const body = await readFile(file);
-          return standalone && type === "text/html"
-            ? body.toString().replace('<html lang="en">', '<html lang="en" data-standalone>')
-            : body;
+          if (type !== "text/html") return body;
+          let html = body.toString();
+          // The docs page includes the usage docs it shares with the project site.
+          if (html.includes("<!-- docs-content -->")) {
+            const docs = await readFile(
+              new URL("./dev-preview/docs-content.html", import.meta.url),
+            );
+            html = html.replace("<!-- docs-content -->", () => docs.toString());
+          }
+          return standalone
+            ? html.replace('<html lang="en">', '<html lang="en" data-standalone>')
+            : html;
         };
         // Outside dev mode, read each file once at startup.
         const body = dev ? undefined : await read();
@@ -175,7 +189,7 @@ export async function startPreview({
       });
       response.end(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Output not available</title>
   <script type="module" src="/@vite/client"></script>
-  <h1>Output not available yet</h1><p><a href="/">Check compilation status</a></p></html>`);
+  <h1>Output not available yet</h1><p><a href="/dashboard">Check the render status</a></p></html>`);
       return;
     }
     request.url = `/${output.generation}${request.url}`;

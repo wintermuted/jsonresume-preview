@@ -16,8 +16,10 @@ npx --package github:wintermuted/jsonresume-preview jsonresume-preview ./resume.
 ```
 
 Or clone the repository, run `npm ci`, and try the fictional example with
-`node cli.mjs example.json`. Open the URL printed in the terminal, then select
-**Edit data**. Stop the server with Ctrl+C.
+`node cli.mjs example.json`. Open the URL printed in the terminal. The home page
+shows your file and links to **Dashboard** (`/dashboard`), **Edit data**
+(`/edit`) and **Docs** (`/docs`), which are also in the bar at the top of every
+page. Stop the server with Ctrl+C.
 
 The editor shows the sections already in your resume. To add another section
 from the [JSON Resume schema](https://jsonresume.org/schema), such as Education,
@@ -87,8 +89,10 @@ canonical URL and social tags.
 CI builds the site on every run. After CI passes on `main`, `cloudflare-deploy.yml`
 deploys it to a Cloudflare Worker, and each pull request gets a preview on
 `workers.dev`, as [ADR 0003](docs/adr/0003-host-the-project-site-on-a-cloudflare-worker.md)
-describes. The docs page repeats parts of this README, so update both when the
-CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
+describes. The usage docs live in `dev-preview/docs-content.html`, styled by
+`dev-preview/docs.css`: the app serves them at `/docs`, and the site build
+includes them in `/docs/`, so edit them there. They repeat parts of this README,
+so update both when the CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
 are of the editor with the Wintermuted theme, taken at 1440×810 and 1200×630.
 
 ### Use a development checkout elsewhere

@@ -9,6 +9,9 @@ import { promisify } from "node:util";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const source = path.join(repo, "site");
+// The usage docs are shared with the local app's /docs page, so they live in dev-preview/.
+const docsContent = path.join(repo, "dev-preview", "docs-content.html");
+const docsStyles = path.join(repo, "dev-preview", "docs.css");
 export const defaultSiteUrl = "https://jsonresume-preview.jnyeholt.io/";
 const themeFiles = ["tokens.css", "base.css", "components/button.css"];
 const templated = new Set([".html", ".txt"]);
@@ -33,13 +36,15 @@ export function isIndexable(html) {
   return !/<meta\s+name="robots"\s+content="[^"]*noindex/i.test(html);
 }
 
-/** When the page last really changed: the newest commit to its source file, if Git knows. */
-async function lastModified(file) {
+/** When the page last really changed: the newest commit to its source files, if Git knows. */
+async function lastModified(files) {
   try {
     const { stdout } = await promisify(execFile)(
       "git",
-      ["log", "-1", "--format=%cI", "--", `site/${file}`],
-      { cwd: repo },
+      ["log", "-1", "--format=%cI", "--", ...files],
+      {
+        cwd: repo,
+      },
     );
     return stdout.trim() || undefined;
   } catch {
@@ -85,17 +90,24 @@ export async function buildSite({
       path.join(outDir, "theme", path.posix.basename(file)),
     );
   }
+  await cp(docsStyles, path.join(outDir, "docs.css"));
+  const docs = await readFile(docsContent, "utf8");
 
   const pages = [];
   for (const file of await listFiles(source)) {
     if (!templated.has(path.extname(file))) continue;
     const target = path.join(outDir, file);
-    const text = (await readFile(target, "utf8")).replaceAll("{{origin}}", origin);
+    const template = await readFile(target, "utf8");
+    const includesDocs = template.includes("<!-- docs-content -->");
+    const text = template
+      .replace("<!-- docs-content -->", () => docs)
+      .replaceAll("{{origin}}", origin);
     const leftover = text.match(/\{\{[^}]*\}\}/);
     if (leftover) throw new Error(`site/${file} has an unknown placeholder, ${leftover[0]}.`);
     await writeFile(target, text);
     if (file.endsWith(".html") && isIndexable(text)) {
-      pages.push({ file, loc: `${origin}${pagePath(file)}`, lastmod: await lastModified(file) });
+      const sources = [`site/${file}`, ...(includesDocs ? ["dev-preview/docs-content.html"] : [])];
+      pages.push({ file, loc: `${origin}${pagePath(file)}`, lastmod: await lastModified(sources) });
     }
   }
   await writeFile(path.join(outDir, "sitemap.xml"), sitemap(pages));
