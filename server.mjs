@@ -168,7 +168,7 @@ export async function startPreview({
         .catch(next);
       return;
     }
-    const isHtml = /^\/(?:long|short)-form\.html$/.test(pathname);
+    const isHtml = pathname === "/resume-long.html" || pathname === "/short-form.html";
     const isDownload = /^\/(?:long|short)-form\.(?:pdf|docx)$/.test(pathname);
     if (!isHtml && !isDownload && !pathname.startsWith("/assets/")) return next();
 

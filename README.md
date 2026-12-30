@@ -107,6 +107,11 @@ dashboard uses a caller-provided renderer and watches the caller's resume
 sources. The standalone CLI needs only a JSON Resume file and does not
 require PDF or Word tooling.
 
+For long-form HTML previews, the CLI writes `resume-long.html` and serves it at
+`/resume-long.html`. Custom `renderOutput` integrations should write that same
+filename into the supplied output directory. Short-form HTML and PDF and Word
+downloads keep their existing filenames.
+
 `startPreview` takes three optional settings for the editor's Preview pane:
 
 - `renderPreview({ documents, theme })` returns HTML for unsaved edits.

@@ -1600,7 +1600,7 @@ async function loadSavedPreview() {
   if (!previewOpen || previewInfo.live) return;
   const load = previewLoad;
   try {
-    const response = await fetch("/long-form.html", { cache: "no-store" });
+    const response = await fetch("/resume-long.html", { cache: "no-store" });
     if (!response.ok) throw new Error("No build is available yet.");
     const html = (await response.text()).replace(
       /<script\b[^>]*\bsrc="\/@vite\/client"[^>]*>\s*<\/script>/g,

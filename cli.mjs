@@ -57,7 +57,7 @@ if (values.help) {
       async renderOutput({ directory, theme }) {
         const resume = JSON.parse(await readFile(file, "utf8"));
         await mkdir(directory, { recursive: true });
-        await writeFile(path.join(directory, "long-form.html"), await renderWith(theme, resume));
+        await writeFile(path.join(directory, "resume-long.html"), await renderWith(theme, resume));
       },
       renderPreview: ({ documents, theme }) => renderWith(theme, documents.resume),
     });
