@@ -407,7 +407,7 @@ async function createPreview({
     }
   }
 
-  const config = {
+  const config = /** @satisfies {import("vite").InlineConfig} */ ({
     root: preview,
     configFile: false,
     envFile: false,
@@ -450,6 +450,6 @@ async function createPreview({
         },
       },
     ],
-  };
+  });
   return { config, start: startRender, dispose };
 }

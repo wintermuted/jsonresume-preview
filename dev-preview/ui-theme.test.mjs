@@ -48,6 +48,7 @@ function setup(saved, dark = false, popover = false) {
       return { top: 500, bottom: 530, right: 400 };
     }
   }
+  /** @type {any} */
   const select = new Element();
   select.parentElement = new Element();
   const document = {
