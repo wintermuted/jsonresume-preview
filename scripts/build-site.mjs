@@ -11,7 +11,7 @@ const repo = fileURLToPath(new URL("..", import.meta.url));
 const source = path.join(repo, "site");
 // Pages share fragments, such as the usage docs, and their styles with the local app, so those
 // live in dev-preview/. A page includes dev-preview/NAME.html with <!-- include NAME -->.
-const sharedStyles = ["docs.css", "product.css"];
+const sharedStyles = ["docs.css", "product.css", "footer.css"];
 const includePattern = /<!-- include ([a-z-]+) -->/g;
 export const defaultSiteUrl = "https://jsonresume-preview.jnyeholt.io/";
 const themeFiles = ["tokens.css", "base.css", "components/button.css"];
@@ -84,6 +84,7 @@ export async function buildSite({
   await mkdir(outDir, { recursive: true });
   await cp(source, outDir, { recursive: true });
   await cp(path.join(repo, "dev-preview", "favicon.svg"), path.join(outDir, "favicon.svg"));
+  await cp(path.join(repo, "dev-preview", "ui-theme.js"), path.join(outDir, "theme.js"));
 
   const require = createRequire(import.meta.url);
   for (const file of themeFiles) {

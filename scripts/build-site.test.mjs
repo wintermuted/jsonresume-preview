@@ -85,6 +85,19 @@ test("the project site ships the app's icon and links to it from every page", as
   assert.deepEqual([touchIcon.readUInt32BE(16), touchIcon.readUInt32BE(20)], [180, 180]);
 });
 
+test("every site page includes the shared footer and theme control", async () => {
+  const footer = await readFile(new URL("../dev-preview/footer.html", import.meta.url), "utf8");
+  for (const file of ["index.html", "docs/index.html", "404.html"]) {
+    const html = await read(file);
+    assert.ok(html.includes(footer.trim()), file);
+    assert.match(html, /src="\/theme\.js"/);
+  }
+  assert.equal(
+    await read("theme.js"),
+    await readFile(new URL("../dev-preview/ui-theme.js", import.meta.url), "utf8"),
+  );
+});
+
 describe("each indexable page", () => {
   const titles = new Set();
   const descriptions = new Set();

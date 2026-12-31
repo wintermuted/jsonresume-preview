@@ -5,6 +5,7 @@
 @import "./theme/tab-bar.css";
 @import "./theme/side-nav.css";
 @import "./nav.css";
+@import "./footer.css";
 
 :root {
   color-scheme: light;
@@ -196,7 +197,7 @@ fieldset {
   position: sticky;
   top: calc(var(--bar-height) + 1.5rem);
   align-self: start;
-  max-height: calc(100vh - var(--bar-height) - 3rem);
+  max-height: calc(100vh - var(--bar-height) - var(--footer-height, 0px) - 3rem);
   overflow-y: auto;
 }
 .nav-items {
@@ -842,7 +843,7 @@ fieldset {
     position: sticky;
     top: calc(var(--bar-height) + 1.5rem);
     align-self: start;
-    height: calc(100vh - var(--bar-height) - 3rem);
+    height: calc(100vh - var(--bar-height) - var(--footer-height, 0px) - 3rem);
   }
   :root[data-json-open][data-preview-open] :is(.preview-pane, .preview-splitter) {
     grid-column: 4;
@@ -912,8 +913,12 @@ fieldset {
   :root[data-changes] {
     scroll-padding-bottom: var(--sheet-height);
   }
-  :root[data-changes] .editor-layout {
+  /* The sheet covers the bottom of the window, so the footer scrolls above it */
+  :root[data-changes] body {
     padding-block-end: var(--sheet-height);
+  }
+  :root[data-changes] .global-footer {
+    position: static;
   }
   .changes-hint {
     display: none;

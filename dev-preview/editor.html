@@ -6,17 +6,17 @@
     <link rel="icon" type="image/svg+xml" href="/__resume-preview/favicon.svg" />
     <title>Edit data | JSON Resume Editor</title>
     <link rel="stylesheet" href="/__resume-preview/editor.css" />
+    <script src="/__resume-preview/ui-theme.js"></script>
     <script type="module" src="/__resume-preview/editor.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#editor-form">Skip to the form</a>
     <nav class="site-nav" aria-label="JSON Resume Editor">
-      <span class="site-nav-brand">
+      <a class="site-nav-brand" href="/">
         <img src="/__resume-preview/favicon.svg" alt="" width="24" height="24" />
         JSON Resume Editor
-      </span>
+      </a>
       <ul>
-        <li><a href="/">Home</a></li>
         <li><a href="/dashboard">Dashboard</a></li>
         <li><a href="/edit" aria-current="page">Edit data</a></li>
         <li><a href="/docs">Docs</a></li>
@@ -197,5 +197,6 @@
     </div>
     <p id="announcer" class="visually-hidden" aria-live="polite"></p>
     <noscript>Enable JavaScript to edit resume data.</noscript>
+    <!-- include footer -->
   </body>
 </html>

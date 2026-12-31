@@ -24,7 +24,69 @@ async function hasOutputFile(directory, filename) {
   }
 }
 
-export async function startPreview({
+export async function startPreview(options) {
+  const preview = await createPreview(options);
+  let server;
+  const close = async () => {
+    await preview.dispose();
+    await server?.close();
+  };
+  try {
+    server = await createServer(preview.config);
+    for (const signal of ["SIGINT", "SIGTERM"]) {
+      process.once(signal, () =>
+        close().catch((error) => {
+          console.error(error);
+          process.exitCode = 1;
+        }),
+      );
+    }
+    await server.listen();
+    const [url] = server.resolvedUrls?.local ?? [];
+    console.log(
+      `JSON Resume Editor\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`,
+    );
+    preview.start();
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+/** The same server as a Vite config, for running it with the `vite` command (`vite.config.mjs`). */
+export async function previewConfig(options) {
+  const preview = await createPreview(options);
+  const { plugins, server, ...config } = preview.config;
+  let stop;
+  return {
+    ...config,
+    plugins: [
+      ...plugins,
+      {
+        name: "local-resume-preview-cli",
+        // Returned from a hook so that flags such as `--host` can't widen these.
+        config: () => ({
+          server: {
+            ...server,
+            // Watching lets Vite restart when the server's own code changes.
+            watch: { ignored: [`${config.root.replaceAll("\\", "/")}/**`] },
+          },
+        }),
+        configureServer(vite) {
+          stop = () => vite.close().finally(() => process.exit());
+          process.once("SIGINT", stop);
+          preview.start();
+        },
+        async closeBundle() {
+          process.off("SIGINT", stop);
+          await preview.dispose();
+        },
+      },
+    ],
+  };
+}
+
+async function createPreview({
   root,
   documents,
   watchDirectories,
@@ -55,10 +117,12 @@ export async function startPreview({
         "docs.css",
         "editor.css",
         "editor.js",
+        "footer.css",
         "nav.css",
         "pages.css",
         "pages.js",
         "product.css",
+        "ui-theme.js",
         "json-spans.mjs",
         "live-reload.mjs",
         "resume-schema.mjs",
@@ -301,60 +365,18 @@ export async function startPreview({
     }, 250);
   }
 
-  async function close() {
+  async function dispose() {
     if (closing) return;
     closing = true;
     clearTimeout(timer);
     clearTimeout(assetTimer);
     for (const watcher of watchers) watcher.close();
     for (const stream of streams) stream.end();
-    await Promise.all([running, server?.close()]);
+    await running;
     await rm(preview, { recursive: true, force: true });
   }
 
-  try {
-    server = await createServer({
-      root: preview,
-      configFile: false,
-      envFile: false,
-      publicDir: false,
-      server: {
-        host: "127.0.0.1",
-        cors: false,
-        watch: null,
-        fs: { allow: [preview] },
-      },
-      plugins: [
-        {
-          name: "local-resume-preview",
-          configureServer(vite) {
-            vite.middlewares.use((request, response, next) => {
-              handleDocumentsApi(root, dashboardPrefix, request, response, documents)
-                .then((handled) => handled || next())
-                .catch(next);
-            });
-            vite.middlewares.use((request, response, next) => {
-              handlePreviewApi(dashboardPrefix, request, response, {
-                themes: themes.map(({ id, label }) => ({ id, label })),
-                documentIds: Object.keys(documents ?? editableDocuments),
-                getTheme: () => activeTheme,
-                setTheme(theme) {
-                  if (theme === activeTheme) return;
-                  activeTheme = theme;
-                  scheduleRender();
-                },
-                render: renderPreview
-                  ? (data, theme) => renderPreview({ documents: data, theme })
-                  : undefined,
-              })
-                .then((handled) => handled || next())
-                .catch(next);
-            });
-            vite.middlewares.use(servePreview);
-          },
-        },
-      ],
-    });
+  function watchFiles() {
     for (const directory of watchDirectories) {
       // Watch directories rather than individual files so atomic editor saves are picked up.
       const watcher = watch(
@@ -367,7 +389,9 @@ export async function startPreview({
       watcher.on("error", (error) => {
         server.config.logger.error(`Could not watch ${directory}: ${error.message}`);
         process.exitCode = 1;
-        close().catch(console.error);
+        dispose()
+          .then(() => server.close())
+          .catch(console.error);
       });
       watchers.push(watcher);
     }
@@ -381,22 +405,51 @@ export async function startPreview({
       });
       watchers.push(watcher);
     }
-    for (const signal of ["SIGINT", "SIGTERM"]) {
-      process.once(signal, () =>
-        close().catch((error) => {
-          console.error(error);
-          process.exitCode = 1;
-        }),
-      );
-    }
-    await server.listen();
-    const [url] = server.resolvedUrls?.local ?? [];
-    console.log(
-      `JSON Resume Editor\n  Local:   ${url ?? `http://127.0.0.1:${server.config.server.port}/`}`,
-    );
-    startRender();
-  } catch (error) {
-    await close();
-    throw error;
   }
+
+  const config = /** @satisfies {import("vite").InlineConfig} */ ({
+    root: preview,
+    configFile: false,
+    envFile: false,
+    publicDir: false,
+    server: {
+      host: "127.0.0.1",
+      cors: false,
+      watch: null,
+      fs: { allow: [preview] },
+    },
+    plugins: [
+      {
+        name: "local-resume-preview",
+        configureServer(vite) {
+          server = vite;
+          vite.middlewares.use((request, response, next) => {
+            handleDocumentsApi(root, dashboardPrefix, request, response, documents)
+              .then((handled) => handled || next())
+              .catch(next);
+          });
+          vite.middlewares.use((request, response, next) => {
+            handlePreviewApi(dashboardPrefix, request, response, {
+              themes: themes.map(({ id, label }) => ({ id, label })),
+              documentIds: Object.keys(documents ?? editableDocuments),
+              getTheme: () => activeTheme,
+              setTheme(theme) {
+                if (theme === activeTheme) return;
+                activeTheme = theme;
+                scheduleRender();
+              },
+              render: renderPreview
+                ? (data, theme) => renderPreview({ documents: data, theme })
+                : undefined,
+            })
+              .then((handled) => handled || next())
+              .catch(next);
+          });
+          vite.middlewares.use(servePreview);
+          watchFiles();
+        },
+      },
+    ],
+  });
+  return { config, start: startRender, dispose };
 }

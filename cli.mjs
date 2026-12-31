@@ -1,10 +1,7 @@
 #!/usr/bin/env node
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { startPreview } from "./server.mjs";
-import { findThemes, loadTheme, themePackageName } from "./dev-preview/themes.mjs";
+import { standaloneOptions } from "./dev-preview/standalone.mjs";
 
 const usage = `Usage: jsonresume-preview [--theme <name>] [resume.json]
 
@@ -31,36 +28,9 @@ if (values.help) {
   console.error(usage);
   process.exitCode = 1;
 } else {
-  const file = path.resolve(positionals[0] ?? "resume.json");
-  const root = path.dirname(file);
-  const filename = path.basename(file);
   try {
-    if (!(await stat(file)).isFile()) throw new Error(`${file} is not a file.`);
-    const themes = await findThemes([root, path.dirname(fileURLToPath(import.meta.url))]);
-    const wanted = themePackageName(values.theme ?? "pico");
-    if (!themes.some(({ id }) => id === wanted)) {
-      throw new Error(
-        `Theme ${wanted} is not installed. Install it next to your resume with "npm install ${wanted}". ` +
-          `Installed themes: ${themes.map(({ id }) => id).join(", ") || "none"}.`,
-      );
-    }
-    const renderWith = async (id, resume) =>
-      (await loadTheme(themes.find((theme) => theme.id === id)))(resume);
-    await startPreview({
-      root,
-      documents: { resume: filename },
-      watchDirectories: ["."],
-      standalone: true,
-      dev: values.dev,
-      themes,
-      theme: wanted,
-      async renderOutput({ directory, theme }) {
-        const resume = JSON.parse(await readFile(file, "utf8"));
-        await mkdir(directory, { recursive: true });
-        await writeFile(path.join(directory, "resume-long.html"), await renderWith(theme, resume));
-      },
-      renderPreview: ({ documents, theme }) => renderWith(theme, documents.resume),
-    });
+    const options = await standaloneOptions(positionals[0] ?? "resume.json", values.theme);
+    await startPreview({ ...options, dev: values.dev });
   } catch (error) {
     console.error(`JSON Resume Editor: ${error.message}`);
     process.exitCode = 1;

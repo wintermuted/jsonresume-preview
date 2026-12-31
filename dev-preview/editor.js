@@ -10,13 +10,6 @@ import {
 /** @type {{ retry(): void } | undefined} */
 let liveUpdates;
 
-const theme = matchMedia("(prefers-color-scheme: dark)");
-const applyTheme = () => {
-  document.documentElement.dataset.theme = theme.matches ? "dark" : "default";
-};
-theme.addEventListener("change", applyTheme);
-applyTheme();
-
 const files = { resume: "resume.json", profile: "general.json" };
 const standalone = Object.hasOwn(document.documentElement.dataset, "standalone");
 if (standalone) {

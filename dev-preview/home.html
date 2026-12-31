@@ -6,17 +6,17 @@
     <link rel="icon" type="image/svg+xml" href="/__resume-preview/favicon.svg" />
     <title>JSON Resume Editor</title>
     <link rel="stylesheet" href="/__resume-preview/pages.css" />
+    <script src="/__resume-preview/ui-theme.js"></script>
     <script type="module" src="/__resume-preview/pages.js"></script>
   </head>
-  <body>
+  <body class="home-page">
     <a class="skip-link" href="#main">Skip to the content</a>
     <nav class="site-nav" aria-label="JSON Resume Editor">
-      <span class="site-nav-brand">
+      <a class="site-nav-brand" href="/" aria-current="page">
         <img src="/__resume-preview/favicon.svg" alt="" width="24" height="24" />
         JSON Resume Editor
-      </span>
+      </a>
       <ul>
-        <li><a href="/" aria-current="page">Home</a></li>
         <li><a href="/dashboard">Dashboard</a></li>
         <li><a href="/edit">Edit data</a></li>
         <li><a href="/docs">Docs</a></li>
@@ -25,28 +25,31 @@
 
     <main id="main" class="home">
       <section class="home-hero" aria-labelledby="hero-title">
-        <p class="eyebrow">For JSON Resume</p>
-        <h1 id="hero-title">Edit your resume and see it as you type</h1>
-        <p class="lede">
-          JSON Resume Editor opens your <code>resume.json</code> in a form, renders it with any
-          installed <a href="https://jsonresume.org/themes/">JSON Resume theme</a> next to the form,
-          and saves your changes back to the file. It runs on this computer, and nothing is
-          uploaded.
-        </p>
-        <div class="actions">
-          <a class="wm-btn wm-btn-primary" href="/edit">Open the editor</a>
-          <a class="wm-btn" href="/docs">Read the docs</a>
+        <div class="home-hero-copy">
+          <h1 id="hero-title">Edit your resume and see it as you type</h1>
+          <p class="lede">
+            Edit your JSON Resume, preview it in your favorite theme, and save it locally.
+          </p>
+          <div class="actions">
+            <a class="wm-btn wm-btn-primary" href="/edit">Open the editor</a>
+            <a class="wm-btn" href="/docs">Read the docs</a>
+          </div>
         </div>
+        <img
+          class="home-hero-icon"
+          src="/__resume-preview/favicon.svg"
+          alt=""
+          width="256"
+          height="256"
+        />
       </section>
 
-      <!-- include features -->
+      <details class="home-features">
+        <summary>Explore all features</summary>
+        <!-- include features -->
+      </details>
     </main>
 
-    <footer class="home-footer">
-      <p>
-        Made by <a href="https://jnyeholt.io/">Wintermuted</a>. Open source under the ISC license on
-        <a href="https://github.com/wintermuted/jsonresume-preview">GitHub</a>.
-      </p>
-    </footer>
+    <!-- include footer -->
   </body>
 </html>

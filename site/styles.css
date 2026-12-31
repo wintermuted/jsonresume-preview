@@ -3,6 +3,7 @@
 @import "./theme/button.css";
 @import "./docs.css";
 @import "./product.css";
+@import "./footer.css";
 
 :root {
   color-scheme: light;
@@ -134,17 +135,6 @@ pre {
 .site-nav ul a[aria-current="page"] {
   color: var(--wm-color-text);
   box-shadow: inset 0 -2px 0 var(--wm-color-accent);
-}
-.site-footer {
-  margin-block-start: 4rem;
-  padding: 1.5rem;
-  font-size: 0.9rem;
-  color: var(--wm-color-text-muted);
-  text-align: center;
-  border-block-start: 1px solid var(--wm-color-border);
-}
-.site-footer p {
-  margin: 0;
 }
 
 /* Landing page */
