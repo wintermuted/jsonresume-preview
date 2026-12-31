@@ -468,7 +468,7 @@ async function createPreview({
   const config = /** @satisfies {import("vite").InlineConfig} */ ({
     root: preview,
     configFile: false,
-    envFile: false,
+    envDir: false,
     publicDir: false,
     server: {
       host: "127.0.0.1",
