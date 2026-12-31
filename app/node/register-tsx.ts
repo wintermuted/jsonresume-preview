@@ -1,6 +1,6 @@
-// Preloaded by `npm test` with --import, so test files can import .tsx components. Node can strip
-// types from .ts files, but not compile JSX, so this compiles .tsx with the transform Vite's
-// bundler, rolldown, uses for the app build.
+// Preloaded with --import, by `npm test` and by the app build's prerender step, so Node can import
+// .tsx components. Node can strip types from .ts files, but not compile JSX, so this compiles .tsx
+// with the transform Vite's bundler, rolldown, uses for the app build.
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";

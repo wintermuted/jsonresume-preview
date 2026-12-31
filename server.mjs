@@ -110,10 +110,10 @@ async function createPreview({
   let activeTheme = initialTheme ?? themes[0]?.id;
   const dashboardFiles = await Promise.all(
     [
-      ["/", "text/html", new URL("./dev-preview/home.html", import.meta.url)],
+      ["/", "text/html", new URL("./dist/app/html/home.html", import.meta.url)],
       ["/dashboard", "text/html", new URL("./dev-preview/dashboard.html", import.meta.url)],
       ["/edit", "text/html", new URL("./dev-preview/editor.html", import.meta.url)],
-      ["/docs", "text/html", new URL("./dev-preview/docs.html", import.meta.url)],
+      ["/docs", "text/html", new URL("./dist/app/html/docs.html", import.meta.url)],
       [
         `${dashboardPrefix}/favicon.svg`,
         "image/svg+xml",
@@ -126,10 +126,8 @@ async function createPreview({
         "footer.css",
         "nav.css",
         "pages.css",
-        "pages.js",
         "product.css",
         "ui-theme.js",
-        "live-reload.mjs",
       ].map((file) => [
         `${dashboardPrefix}/${file}`,
         file.endsWith(".css") ? "text/css" : "text/javascript",
@@ -157,10 +155,13 @@ async function createPreview({
           const body = await readFile(file);
           if (type !== "text/html") return body;
           let html = body.toString();
-          // Pages include the fragments they share with the project site, such as the docs.
+          // The dashboard and editor shells include the footer, which the app build prerenders
+          // from app/pages/ along with the fragments the project site shares.
           const includes = [...html.matchAll(/<!-- include ([a-z-]+) -->/g)];
           for (const [marker, name] of includes) {
-            const fragment = await readFile(new URL(`./dev-preview/${name}.html`, import.meta.url));
+            const fragment = await readFile(
+              new URL(`./dist/app/html/${name}.html`, import.meta.url),
+            );
             html = html.replace(marker, () => fragment.toString());
           }
           return standalone

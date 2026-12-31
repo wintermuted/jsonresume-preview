@@ -22,7 +22,7 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "typecheck": "tsc -p tsconfig.json && tsc -p app/tsconfig.json",
-    "test": "node --import ./app/test/register-tsx.ts --test dev-preview/*.test.mjs scripts/*.test.mjs app/**/*.test.ts app/**/*.test.tsx",
+    "test": "node --import ./app/node/register-tsx.ts --test dev-preview/*.test.mjs scripts/*.test.mjs app/**/*.test.ts app/**/*.test.tsx",
     "dev": "vite",
     "build": "npm pack --dry-run",
     "prepare": "npm run app:build",

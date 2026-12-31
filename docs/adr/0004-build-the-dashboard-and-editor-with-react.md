@@ -4,7 +4,9 @@
 - Date: 2026-12-31
 - Supersedes: None
 - Superseded by: None
-- Status note: The dashboard and the editor both use React.
+- Status note: The dashboard and the editor both use React. The home and docs pages are now React
+  components prerendered to static HTML; see
+  [ADR 0005](0005-prerender-the-home-and-docs-pages-with-react.md).
 
 ## Context
 

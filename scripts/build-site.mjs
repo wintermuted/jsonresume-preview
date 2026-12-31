@@ -9,8 +9,15 @@ import { promisify } from "node:util";
 
 const repo = fileURLToPath(new URL("..", import.meta.url));
 const source = path.join(repo, "site");
-// Pages share fragments, such as the usage docs, and their styles with the local app, so those
-// live in dev-preview/. A page includes dev-preview/NAME.html with <!-- include NAME -->.
+// Pages share fragments, such as the usage docs, with the local app. Their source is React
+// components in app/pages/, which `npm run app:build` (run by `npm ci`) prerenders into
+// dist/app/html/; a page includes one with <!-- include NAME -->. Their styles live in dev-preview/.
+const fragments = path.join(repo, "dist", "app", "html");
+export const fragmentSources = {
+  "docs-content": "app/pages/DocsContent.tsx",
+  features: "app/pages/Features.tsx",
+  footer: "app/pages/Footer.tsx",
+};
 const sharedStyles = ["docs.css", "product.css", "footer.css"];
 const includePattern = /<!-- include ([a-z-]+) -->/g;
 export const defaultSiteUrl = "https://jsonresume-preview.jnyeholt.io/";
@@ -104,7 +111,15 @@ export async function buildSite({
     let text = await readFile(target, "utf8");
     const includes = [...text.matchAll(includePattern)].map(([, name]) => name);
     for (const name of includes) {
-      const fragment = await readFile(path.join(repo, "dev-preview", `${name}.html`), "utf8");
+      if (!Object.hasOwn(fragmentSources, name))
+        throw new Error(`site/${file} includes an unknown fragment, ${name}.`);
+      let fragment;
+      try {
+        fragment = await readFile(path.join(fragments, `${name}.html`), "utf8");
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        throw new Error(`dist/app/html/${name}.html is missing; run npm run app:build first.`);
+      }
       text = text.replace(`<!-- include ${name} -->`, () => fragment);
     }
     text = text.replaceAll("{{origin}}", origin);
@@ -112,7 +127,7 @@ export async function buildSite({
     if (leftover) throw new Error(`site/${file} has an unknown placeholder, ${leftover[0]}.`);
     await writeFile(target, text);
     if (file.endsWith(".html") && isIndexable(text)) {
-      const sources = [`site/${file}`, ...includes.map((name) => `dev-preview/${name}.html`)];
+      const sources = [`site/${file}`, ...includes.map((name) => fragmentSources[name])];
       pages.push({ file, loc: `${origin}${pagePath(file)}`, lastmod: await lastModified(sources) });
     }
   }

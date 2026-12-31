@@ -9,6 +9,9 @@ const siteUrl = "https://jsonresume-preview.jnyeholt.io/";
 let built;
 let outDir;
 const read = (file) => readFile(path.join(outDir, file), "utf8");
+// The fragments the site shares with the local app, as `npm run app:build` prerenders them.
+const fragment = (name) =>
+  readFile(new URL(`../dist/app/html/${name}.html`, import.meta.url), "utf8");
 const attribute = (html, selector) => {
   const [tag, name, value] = selector;
   const match = html.match(new RegExp(`<${tag}\\s[^>]*${name}="${value}"[^>]*>`, "s"));
@@ -86,7 +89,7 @@ test("the project site ships the app's icon and links to it from every page", as
 });
 
 test("every site page includes the shared footer and theme control", async () => {
-  const footer = await readFile(new URL("../dev-preview/footer.html", import.meta.url), "utf8");
+  const footer = await fragment("footer");
   for (const file of ["index.html", "docs/index.html", "404.html"]) {
     const html = await read(file);
     assert.ok(html.includes(footer.trim()), file);
@@ -142,10 +145,7 @@ describe("each indexable page", () => {
 
 test("the docs page includes the usage docs shared with the local app", async () => {
   const html = await read("docs/index.html");
-  const shared = await readFile(
-    new URL("../dev-preview/docs-content.html", import.meta.url),
-    "utf8",
-  );
+  const shared = await fragment("docs-content");
   assert.ok(html.includes(shared.trim()));
   assert.doesNotMatch(html, /<!-- include /);
   assert.match(await read("styles.css"), /@import "\.\/docs\.css";/);
@@ -154,7 +154,7 @@ test("the docs page includes the usage docs shared with the local app", async ()
 
 test("the landing page includes the feature list shared with the local home page", async () => {
   const html = await read("index.html");
-  const shared = await readFile(new URL("../dev-preview/features.html", import.meta.url), "utf8");
+  const shared = await fragment("features");
   assert.ok(html.includes(shared.trim()));
   assert.doesNotMatch(html, /<!-- include /);
   assert.match(await read("styles.css"), /@import "\.\/product\.css";/);
