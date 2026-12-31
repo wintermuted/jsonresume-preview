@@ -4,8 +4,7 @@
 - Date: 2026-12-31
 - Supersedes: None
 - Superseded by: None
-- Status note: The dashboard uses React. The editor still uses `dev-preview/editor.js` until it is
-  ported.
+- Status note: The dashboard and the editor both use React.
 
 ## Context
 

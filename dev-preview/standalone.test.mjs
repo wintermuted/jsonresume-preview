@@ -83,8 +83,12 @@ test("the CLI serves long-form HTML only at /resume-long.html", { timeout: 15_00
   );
   assert.equal(outside.status, 404);
   await outside.text();
-  const editor = await fetch(new URL("__resume-preview/editor.js", url));
-  assert.match(await editor.text(), /fetch\("\/resume-long\.html"/);
+  const editor = await fetch(new URL("__resume-preview/app/editor.js", url));
+  assert.equal(editor.status, 200);
+  assert.match(await editor.text(), /["`]\/resume-long\.html["`]/);
+  const removed = await fetch(new URL("__resume-preview/editor.js", url));
+  assert.equal(removed.status, 404);
+  await removed.text();
 });
 
 const customRenderer = `

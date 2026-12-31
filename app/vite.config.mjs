@@ -18,6 +18,7 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         dashboard: fileURLToPath(new URL("dashboard/main.tsx", import.meta.url)),
+        editor: fileURLToPath(new URL("editor/main.tsx", import.meta.url)),
       },
       output: {
         // Pages load their entry by a fixed name; shared code gets a content hash.
