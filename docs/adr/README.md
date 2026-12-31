@@ -10,3 +10,4 @@ and add them to this index in the same pull request.
 | [0001](0001-record-architecture-decisions.md)                            | Record architecture decisions                            | Accepted |
 | [0002](0002-render-with-installed-themes-in-a-sandboxed-live-preview.md) | Render with installed themes in a sandboxed live preview | Accepted |
 | [0003](0003-host-the-project-site-on-a-cloudflare-worker.md)             | Host the project site on a Cloudflare Worker             | Accepted |
+| [0004](0004-build-the-dashboard-and-editor-with-react.md)                | Build the dashboard and editor with React                | Accepted |
