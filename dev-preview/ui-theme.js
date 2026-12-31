@@ -3,9 +3,21 @@
   const themes = ["auto", "light", "dark"];
   const system = matchMedia("(prefers-color-scheme: dark)");
   const choices = [
-    { value: "auto", label: "Auto", icon: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>' },
-    { value: "light", label: "Light", icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>' },
-    { value: "dark", label: "Dark", icon: '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>' },
+    {
+      value: "auto",
+      label: "Auto",
+      icon: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',
+    },
+    {
+      value: "light",
+      label: "Light",
+      icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+    },
+    {
+      value: "dark",
+      label: "Dark",
+      icon: '<path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/>',
+    },
   ];
   let choice = "auto";
   let updateMenu = () => {};
@@ -82,14 +94,18 @@
       const selected = choices.find((item) => item.value === choice);
       trigger.innerHTML = `${icon(selected.icon)}<span>${selected.label}</span><svg class="theme-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>`;
       trigger.setAttribute("aria-label", `Theme: ${selected.label}`);
-      for (const item of items) item.setAttribute("aria-checked", String(item.dataset.value === choice));
+      for (const item of items)
+        item.setAttribute("aria-checked", String(item.dataset.value === choice));
     };
     function open(last = false) {
       panel.showPopover();
       const bounds = trigger.getBoundingClientRect();
       panel.style.left = `${Math.max(8, Math.min(bounds.right - panel.offsetWidth, window.innerWidth - panel.offsetWidth - 8))}px`;
       panel.style.top = `${bounds.top >= panel.offsetHeight + 8 ? bounds.top - panel.offsetHeight - 4 : bounds.bottom + 4}px`;
-      (last ? items[items.length - 1] : items.find((item) => item.dataset.value === choice)).focus();
+      (last
+        ? items[items.length - 1]
+        : items.find((item) => item.dataset.value === choice)
+      ).focus();
     }
     trigger.addEventListener("click", () => {
       if (panel.matches(":popover-open")) panel.hidePopover();

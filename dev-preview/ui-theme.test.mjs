@@ -18,15 +18,35 @@ function setup(saved, dark = false, popover = false) {
       this.offsetWidth = 128;
       this.offsetHeight = 120;
     }
-    setAttribute(name, value) { this.attributes[name] = value; }
-    addEventListener(name, fn) { this.events[name] = fn; }
-    dispatchEvent(event) { this.events[event.type]?.(event); }
-    append(...children) { this.children.push(...children); }
-    focus() { document.activeElement = this; }
-    matches() { return Boolean(this.open); }
-    showPopover() { this.open = true; this.events.beforetoggle?.({ newState: "open" }); }
-    hidePopover() { this.open = false; this.events.beforetoggle?.({ newState: "closed" }); }
-    getBoundingClientRect() { return { top: 500, bottom: 530, right: 400 }; }
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    }
+    addEventListener(name, fn) {
+      this.events[name] = fn;
+    }
+    dispatchEvent(event) {
+      this.events[event.type]?.(event);
+    }
+    append(...children) {
+      this.children.push(...children);
+    }
+    focus() {
+      document.activeElement = this;
+    }
+    matches() {
+      return Boolean(this.open);
+    }
+    showPopover() {
+      this.open = true;
+      this.events.beforetoggle?.({ newState: "open" });
+    }
+    hidePopover() {
+      this.open = false;
+      this.events.beforetoggle?.({ newState: "closed" });
+    }
+    getBoundingClientRect() {
+      return { top: 500, bottom: 530, right: 400 };
+    }
   }
   const select = new Element();
   select.parentElement = new Element();
@@ -46,7 +66,11 @@ function setup(saved, dark = false, popover = false) {
     matchMedia: () => system,
     window: { innerWidth: 800, addEventListener: (name, fn) => (listeners[name] = fn) },
     HTMLElement: popover ? Element : undefined,
-    Event: class { constructor(type) { this.type = type; } },
+    Event: class {
+      constructor(type) {
+        this.type = type;
+      }
+    },
     console,
   });
   listeners.ready();
