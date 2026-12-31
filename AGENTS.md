@@ -20,6 +20,9 @@
 - The editor's Preview pane shows theme HTML in an `iframe` sandbox without `allow-same-origin`,
   so theme scripts can't reach the documents API. Keep it that way; see ADR 0002.
 - Tests use `node:test` and live next to the code as `*.test.mjs`, or `*.test.ts` in `app/`.
+  Component tests are `*.test.tsx` in `app/`: they import `app/test/dom.ts` first, which installs
+  happy-dom and a fake documents API, then render with Testing Library. `npm test` preloads
+  `app/test/register-tsx.ts`, which compiles `.tsx` with Vite's transform.
 - CI runs quality checks. No mandatory local Git hooks.
 - Keep the `CI` job in `.github/workflows/ci.yml` running on every pull request: no workflow-level
   `paths` filter, and every other job listed in its `needs`. It's the default branch's required
