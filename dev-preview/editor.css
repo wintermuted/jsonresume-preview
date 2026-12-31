@@ -57,6 +57,11 @@ fieldset {
   outline-offset: 2px;
 }
 
+/* React renders the page into this; it takes no part in the layout. */
+#editor-root {
+  display: contents;
+}
+
 /* Sticky command bar */
 .editor-bar {
   position: sticky;

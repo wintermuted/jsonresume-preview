@@ -1,6 +1,10 @@
 // Dev mode only: applies changes to these pages, and reloads after the server restarts.
 // Stylesheets are swapped in place. Other changes reload the page, but never while canReload()
 // is false, so unsaved edits aren't lost; call retry() once it may have become true.
+/**
+ * @param {EventSource} events
+ * @param {{ canReload?: () => boolean, onBlocked?: () => void }} [options]
+ */
 export function liveReload(events, { canReload = () => true, onBlocked = () => {} } = {}) {
   let instance;
   let pending = false;
