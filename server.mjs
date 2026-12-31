@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { watch } from "node:fs";
+import { existsSync, mkdirSync, watch } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -14,6 +14,14 @@ const theme = createRequire(import.meta.url);
 const dashboardPrefix = "/__resume-preview";
 const longHtmlFilename = "resume-long.html";
 const legacyLongHtmlFilename = "long-form.html";
+// The React pages, built from app/ by `npm run app:build`.
+const appPrefix = `${dashboardPrefix}/app/`;
+const appDirectory = fileURLToPath(new URL("./dist/app/", import.meta.url));
+const appTypes = new Map([
+  [".js", "text/javascript"],
+  [".css", "text/css"],
+  [".svg", "image/svg+xml"],
+]);
 
 async function hasOutputFile(directory, filename) {
   try {
@@ -113,7 +121,6 @@ async function createPreview({
       ],
       ...[
         "dashboard.css",
-        "dashboard.js",
         "docs.css",
         "editor.css",
         "editor.js",
@@ -170,6 +177,7 @@ async function createPreview({
     ),
   );
   const dashboard = new Map(dashboardFiles);
+  const appFiles = new Map();
   const dist = standalone ? tmpdir() : path.join(root, "dist");
   await mkdir(dist, { recursive: true });
   const preview = await mkdtemp(path.join(dist, "resume-preview-"));
@@ -232,8 +240,52 @@ async function createPreview({
     }
   }
 
+  async function readAppFile(pathname) {
+    let file;
+    try {
+      file = path.resolve(appDirectory, decodeURIComponent(pathname.slice(appPrefix.length)));
+    } catch {
+      return undefined;
+    }
+    const type = appTypes.get(path.extname(file));
+    if (!type || !file.startsWith(appDirectory)) return undefined;
+    // Outside dev mode, read each file once.
+    let body = dev ? undefined : appFiles.get(file);
+    if (!body) {
+      try {
+        body = await readFile(file);
+      } catch (error) {
+        if (error.code === "ENOENT" || error.code === "EISDIR") return undefined;
+        throw error;
+      }
+      if (!dev) appFiles.set(file, body);
+    }
+    return { type, body };
+  }
+
+  function serveApp(pathname, response, next) {
+    readAppFile(pathname)
+      .then((file) => {
+        if (!file) {
+          response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+          response.end("Not found. Run npm run app:build if the app isn't built.");
+          return;
+        }
+        response.writeHead(200, {
+          "Content-Type": `${file.type}; charset=utf-8`,
+          "Cache-Control": "no-store",
+        });
+        response.end(file.body);
+      })
+      .catch(next);
+  }
+
   function servePreview(request, response, next) {
     const [pathname] = request.url.split("?", 1);
+    if (pathname.startsWith(appPrefix)) {
+      serveApp(pathname, response, next);
+      return;
+    }
     if (pathname === `${dashboardPrefix}/events`) {
       response.writeHead(200, {
         "Content-Type": "text/event-stream; charset=utf-8",
@@ -404,6 +456,15 @@ async function createPreview({
         server.config.logger.error(`Could not watch ${assets}: ${error.message}`);
       });
       watchers.push(watcher);
+      // Reload after `npm run app:watch` or `npm run dev` rebuilds the React pages.
+      mkdirSync(appDirectory, { recursive: true });
+      const appWatcher = watch(appDirectory, { recursive: true }, (_event, file) => {
+        if (file) assetChanged(`app/${file.replaceAll("\\", "/")}`);
+      });
+      appWatcher.on("error", (error) => {
+        server.config.logger.error(`Could not watch ${appDirectory}: ${error.message}`);
+      });
+      watchers.push(appWatcher);
     }
   }
 
@@ -423,6 +484,11 @@ async function createPreview({
         name: "local-resume-preview",
         configureServer(vite) {
           server = vite;
+          if (!dev && !existsSync(path.join(appDirectory, "dashboard.js"))) {
+            vite.config.logger.warn(
+              "The dashboard isn't built. Run npm run app:build in this package's folder.",
+            );
+          }
           vite.middlewares.use((request, response, next) => {
             handleDocumentsApi(root, dashboardPrefix, request, response, documents)
               .then((handled) => handled || next())

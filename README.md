@@ -69,6 +69,10 @@ hot-reloads: style changes in `dev-preview/` apply in place, other editor and da
 the page, and changes to the server's code restart it. The editor waits to reload until you save or
 discard unsaved edits. **Run tests** runs the test suite.
 
+The dashboard is a React app written in TypeScript in `app/` ([ADR 0004](docs/adr/0004-build-the-dashboard-and-editor-with-react.md)).
+`npm run app:build` compiles it into `dist/app/`, and `npm ci` runs that for you. `npm run dev` rebuilds
+it as you edit; when running the CLI with `--dev`, run `npm run app:watch` alongside it.
+
 Run `npm test` for the editor and source tests. CI also runs `npm run lint`,
 `npm run format:check`, `npm run typecheck` and `npm run build` (a dry-run
 `npm pack`); `npm run format` fixes formatting. Development uses the Node line

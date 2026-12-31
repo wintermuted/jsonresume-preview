@@ -4,15 +4,21 @@
   export that serve a local JSON Resume editor and preview with Vite. Keep the public surface in
   `cli.mjs` and `server.mjs` stable, and keep the package's `files` list in step with what it needs
   at runtime.
-- The code is plain ES modules. `dev-preview/*.mjs` runs in Node; `dev-preview/dashboard.js`,
-  `dev-preview/editor.js`, `dev-preview/pages.js` and `dev-preview/ui-theme.js` run in the browser and are served as-is, with
-  no bundling step. The app's pages are `/` (home), `/dashboard`, `/edit` and `/docs`; a new
-  browser file must also be added to the asset list in `server.mjs`.
+- `dev-preview/*.mjs` runs in Node as plain ES modules. `dev-preview/editor.js`,
+  `dev-preview/pages.js` and `dev-preview/ui-theme.js` run in the browser and are served as-is,
+  with no bundling step; a new one must also be added to the asset list in `server.mjs`. The
+  app's pages are `/` (home), `/dashboard`, `/edit` and `/docs`.
+- The dashboard is React in TypeScript (TSX), in `app/`, and the editor is moving there too (ADR
+  0004). `npm run app:build` compiles `app/` with Vite into `dist/app/`, which the package
+  publishes and the server serves at `/__resume-preview/app/`; `prepare` runs it on `npm ci` and
+  before packing. A new page entry goes in `app/vite.config.mjs`. Page HTML shells, CSS, the nav
+  and the footer stay in `dev-preview/`. Keep pure page logic in `app/**/model.ts` so
+  `node:test` can test it.
 - The preview server listens on loopback only, and the documents API accepts only same-origin
   loopback JSON writes. Don't widen either without an ADR.
 - The editor's Preview pane shows theme HTML in an `iframe` sandbox without `allow-same-origin`,
   so theme scripts can't reach the documents API. Keep it that way; see ADR 0002.
-- Tests use `node:test` and live next to the code as `*.test.mjs`.
+- Tests use `node:test` and live next to the code as `*.test.mjs`, or `*.test.ts` in `app/`.
 - CI runs quality checks. No mandatory local Git hooks.
 - Keep the `CI` job in `.github/workflows/ci.yml` running on every pull request: no workflow-level
   `paths` filter, and every other job listed in its `needs`. It's the default branch's required
