@@ -38,7 +38,7 @@
     "jsonresume-theme-even": "^0.27.0",
     "jsonresume-theme-pico": "^0.0.2",
     "jsonresume-theme-wintermuted": "^0.1.11",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^21.0.4",
