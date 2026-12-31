@@ -90,7 +90,7 @@ test("a change on disk during unsaved edits asks before replacing either version
   assert.equal(conflict.hidden, true);
   save();
   await waitFor(() => assert.match(status(), /^Saved\./));
-  assert.equal((server.saves.at(-1)?.data as typeof resume).basics.name, "Alex Edited");
+  assert.equal((server.saves.at(-1)!.data as typeof resume).basics.name, "Alex Edited");
 });
 
 test("a save that finds the file changed on disk fails and offers to reload it", async () => {
