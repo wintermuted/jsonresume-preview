@@ -61,6 +61,14 @@ test("the CLI serves long-form HTML only at /resume-long.html", { timeout: 15_00
   const cli = fileURLToPath(new URL("../cli.mjs", import.meta.url));
   const { url } = await runPreview(t, root, [cli, resume]);
 
+  for (const route of ["", "dashboard", "edit", "docs"]) {
+    const response = await fetch(new URL(route, url));
+    const page = await response.text();
+    assert.equal(response.status, 200);
+    assert.match(page, /data-theme-select/, route);
+    assert.match(page, /github\.com\/wintermuted\/jsonresume-preview/, route);
+    assert.match(page, /\/__resume-preview\/ui-theme\.js/, route);
+  }
   const html = await fetch(new URL("resume-long.html", url));
   assert.equal(html.status, 200);
   assert.match(await html.text(), /Alex Example/);

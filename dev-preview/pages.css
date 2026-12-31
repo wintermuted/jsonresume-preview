@@ -4,6 +4,7 @@
 @import "./nav.css";
 @import "./docs.css";
 @import "./product.css";
+@import "./footer.css";
 
 /* The local home and docs pages. */
 
@@ -14,8 +15,27 @@
   color-scheme: dark;
 }
 body {
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background-color: var(--wm-color-bg);
+}
+/* Glows in the logo's amber, coral and teal, over its paper (light) or navy (dark). */
+body.home-page {
+  --home-base: #f4f1ea;
+  --home-amber: rgb(242 181 68 / 0.42);
+  --home-coral: rgb(232 111 91 / 0.34);
+  --home-teal: rgb(47 181 163 / 0.34);
+  background:
+    radial-gradient(ellipse 70% 65% at 90% 15%, var(--home-amber), transparent 70%),
+    radial-gradient(ellipse 65% 70% at 95% 95%, var(--home-coral), transparent 70%),
+    radial-gradient(ellipse 75% 75% at 0% 100%, var(--home-teal), transparent 70%), var(--home-base);
+}
+:root[data-theme="dark"] body.home-page {
+  --home-base: #111829;
+  --home-amber: rgb(242 181 68 / 0.2);
+  --home-coral: rgb(232 111 91 / 0.22);
+  --home-teal: rgb(47 181 163 / 0.24);
 }
 [hidden] {
   display: none !important;
@@ -63,7 +83,12 @@ code {
   margin-inline: auto;
 }
 .home-hero {
-  padding-block: 4.5rem 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, 18rem);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  min-height: 30rem;
+  padding-block: 4.5rem;
 }
 .home-hero h1 {
   max-width: 18ch;
@@ -73,21 +98,36 @@ code {
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.home-footer {
-  margin-block-start: 4rem;
-  padding: 1.5rem;
-  font-size: 0.9rem;
-  color: var(--wm-color-text-muted);
-  text-align: center;
-  border-block-start: 1px solid var(--wm-color-border);
+.home-hero-icon {
+  display: block;
+  width: min(100%, 16rem);
+  height: auto;
+  justify-self: center;
+  filter: drop-shadow(0 1.25rem 1.5rem rgb(30 42 68 / 0.18));
 }
-.home-footer p {
-  margin: 0;
+.home-features summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 600;
 }
-
-@media (max-width: 34rem) {
+.home-features summary:focus-visible {
+  outline: 2px solid var(--wm-color-accent);
+  outline-offset: 4px;
+}
+.home-features .features {
+  margin-block-start: 2rem;
+}
+@media (max-width: 42rem) {
   .home-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    gap: 2rem;
     padding-block: 2.5rem 2rem;
+  }
+  .home-hero-icon {
+    grid-row: 1;
+    justify-self: start;
+    width: 7rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

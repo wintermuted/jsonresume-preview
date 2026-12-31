@@ -16,6 +16,11 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--wm-color-text-secondary);
+  text-decoration: none;
+  padding-block: 0.8rem;
+}
+.site-nav-brand:hover {
+  color: var(--wm-color-text);
 }
 .site-nav ul {
   display: flex;
@@ -39,7 +44,7 @@
 .site-nav a:not(.site-nav-brand):hover {
   color: var(--wm-color-text);
 }
-.site-nav a[aria-current="page"] {
+.site-nav a:not(.site-nav-brand)[aria-current="page"] {
   color: var(--wm-color-text);
   border-block-end-color: var(--wm-color-accent);
 }
