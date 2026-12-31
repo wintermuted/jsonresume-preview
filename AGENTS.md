@@ -4,10 +4,12 @@
   export that serve a local JSON Resume editor and preview with Vite. Keep the public surface in
   `cli.mjs` and `server.mjs` stable, and keep the package's `files` list in step with what it needs
   at runtime.
-- `dev-preview/*.mjs` runs in Node as plain ES modules. `dev-preview/pages.js` and
-  `dev-preview/ui-theme.js` run in the browser and are served as-is, with no bundling step; a new
-  one must also be added to the asset list in `server.mjs`. The app's pages are `/` (home),
-  `/dashboard`, `/edit` and `/docs`.
+- `dev-preview/*.mjs` runs in Node as plain ES modules. `dev-preview/ui-theme.js` runs in the
+  browser and is served as-is, with no bundling step; a new such file must also be added to the
+  asset list in `server.mjs`. The app's pages are `/` (home), `/dashboard`, `/edit` and `/docs`.
+- The home and docs pages are React components in `app/pages/`, rendered to static HTML in
+  `dist/app/html/` by `app/pages/prerender.ts` after each app build; no React runs in the browser
+  for them (ADR 0005). A new output goes in the `outputs` map in `prerender.ts`.
 - The dashboard and the editor are React in TypeScript (TSX), in `app/` (ADR 0004).
   `npm run app:build` compiles `app/` with Vite into `dist/app/`, which the package
   publishes and the server serves at `/__resume-preview/app/`; `prepare` runs it on `npm ci` and
@@ -22,7 +24,7 @@
 - Tests use `node:test` and live next to the code as `*.test.mjs`, or `*.test.ts` in `app/`.
   Component tests are `*.test.tsx` in `app/`: they import `app/test/dom.ts` first, which installs
   happy-dom and a fake documents API, then render with Testing Library. `npm test` preloads
-  `app/test/register-tsx.ts`, which compiles `.tsx` with rolldown, Vite's bundler.
+  `app/node/register-tsx.ts`, which compiles `.tsx` with rolldown, Vite's bundler.
 - CI runs quality checks. No mandatory local Git hooks.
 - Keep the `CI` job in `.github/workflows/ci.yml` running on every pull request: no workflow-level
   `paths` filter, and every other job listed in its `needs`. It's the default branch's required
@@ -38,10 +40,12 @@
   resolve from other registries.
 - The project site's source is `site/`, built by `scripts/build-site.mjs` into `dist/site/` and
   deployed to a Cloudflare Worker (ADR 0003). It isn't part of the npm package. Content the app
-  and the site share lives once in `dev-preview/`, and a page includes `dev-preview/NAME.html` with
-  `<!-- include NAME -->`: the usage docs in `docs-content.html` (styled by `docs.css`) and the
-  feature list in `features.html` (styled by `product.css`), and the footer in `footer.html`
-  (styled by `footer.css`). The shared appearance control is `ui-theme.js`; the site build copies
+  and the site share lives once as components in `app/pages/`, prerendered to
+  `dist/app/html/NAME.html`, and a page includes it with `<!-- include NAME -->`: the usage docs
+  in `DocsContent.tsx` (styled by `dev-preview/docs.css`), the feature list in `Features.tsx`
+  (styled by `product.css`), and the footer in `Footer.tsx` (styled by `footer.css`). The site
+  build reads them from `dist/app/html/`, so build the app first. The shared appearance control
+  is `dev-preview/ui-theme.js`; the site build copies
   it as `theme.js`. The docs repeat parts of the README:
   when the CLI's options or behavior or `startPreview` change, update both. The product's name is
   JSON Resume Editor; the package and command stay `jsonresume-preview`. Only

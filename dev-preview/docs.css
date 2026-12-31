@@ -1,4 +1,4 @@
-/* Layout and typography for the usage docs in docs-content.html. The local app's /docs page and
+/* Layout and typography for the usage docs in app/pages/DocsContent.tsx. The local app's /docs page and
    the project site's /docs/ page both use it. It relies on the Wintermuted UI tokens. */
 
 .docs-layout {

@@ -69,7 +69,8 @@ hot-reloads: style changes in `dev-preview/` apply in place, other editor and da
 the page, and changes to the server's code restart it. The editor waits to reload until you save or
 discard unsaved edits. **Run tests** runs the test suite.
 
-The dashboard and the editor are React apps written in TypeScript in `app/` ([ADR 0004](docs/adr/0004-build-the-dashboard-and-editor-with-react.md)).
+The dashboard and the editor are React apps written in TypeScript in `app/` ([ADR 0004](docs/adr/0004-build-the-dashboard-and-editor-with-react.md)),
+and the home and docs pages are React components in `app/pages/` that the build renders to static HTML.
 `npm run app:build` compiles them into `dist/app/`, and `npm ci` runs that for you. `npm run dev` rebuilds
 them as you edit; when running the CLI with `--dev`, run `npm run app:watch` alongside it.
 
@@ -97,11 +98,14 @@ canonical URL and social tags.
 CI builds the site on every run. After CI passes on `main`, `cloudflare-deploy.yml`
 deploys it to a Cloudflare Worker, and each pull request gets a preview on
 `workers.dev`, as [ADR 0003](docs/adr/0003-host-the-project-site-on-a-cloudflare-worker.md)
-describes. The app and the site share some content, kept in `dev-preview/`:
-a page includes `dev-preview/NAME.html` with `<!-- include NAME -->`. The usage
-docs live in `docs-content.html`, styled by `docs.css`, and the feature list on
-the home and landing pages lives in `features.html`, styled with the rest of the
-product introduction by `product.css`. Edit them there. The docs repeat parts
+describes. The app and the site share some content, written as React components
+in `app/pages/` and rendered to `dist/app/html/NAME.html` by the app build
+([ADR 0005](docs/adr/0005-prerender-the-home-and-docs-pages-with-react.md)); a
+page includes one with `<!-- include NAME -->`, so run `npm run app:build`
+before `npm run site:build`. The usage docs live in `DocsContent.tsx`, styled by
+`dev-preview/docs.css`, the feature list on the home and landing pages lives in
+`Features.tsx`, styled with the rest of the product introduction by
+`dev-preview/product.css`, and the footer lives in `Footer.tsx`. Edit them there. The docs repeat parts
 of this README, so update both when the CLI or `startPreview` changes. The landing page's screenshots in `site/images/`
 are of the editor with the Wintermuted theme, taken at 1440×810 and 1200×630.
 The [Theme Stack SVG](dev-preview/favicon.svg) is shared by the local app and
